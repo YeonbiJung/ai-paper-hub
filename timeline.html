@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 논문 타임머신</title>
+<style>
+:root{color-scheme:dark;--bg:#0d0f12;--bg2:#15181d;--bg3:#1c2027;--ink:#f1f3f6;--ink2:#a3abb8;--ink3:#7f8896;--line:#262b33;--line2:#3a414c;--now:#ff7b72;--side:124px;--c:#b9a5ff}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:15px/1.6 "Pretendard","Malgun Gothic","Apple SD Gothic Neo",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:1px solid var(--line2);border-radius:8px;padding:4px 12px;white-space:nowrap}
+button:hover{border-color:var(--ink2)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+input,select,textarea{background:var(--bg2);border:1px solid var(--line2);border-radius:8px;padding:5px 10px;min-width:0}
+input::placeholder,textarea::placeholder{color:var(--ink3)}
+a{color:var(--c);text-underline-offset:3px}
+[hidden]{display:none!important}
+header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 20px 8px}
+h1{font-size:20px;line-height:1.3;margin:0 auto 0 0;letter-spacing:-.03em;font-weight:800}
+.join{display:flex}.join button:first-child{border-radius:8px 0 0 8px}.join button:last-child{border-radius:0 8px 8px 0;margin-left:-1px}
+#q{width:190px}
+#chips{display:flex;gap:6px;flex-wrap:wrap;padding:0 20px 12px}
+#chips button{font-size:14px;padding:3px 12px}
+#stage{position:relative;flex:1;min-height:0;border-top:1px solid var(--line)}
+#view{position:absolute;inset:0;overflow:hidden auto;touch-action:pan-y;cursor:grab;user-select:none;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+#view.drag{cursor:grabbing}
+#axis{position:sticky;top:0;height:56px;background:var(--bg);border-bottom:1px solid var(--line);z-index:6;overflow:hidden}
+#axis strong{position:absolute;left:0;top:0;width:var(--side);height:100%;background:var(--bg);border-right:1px solid var(--line);z-index:2;font-size:24px;line-height:56px;padding-left:20px;font-variant-numeric:tabular-nums}
+#axis span{position:absolute;white-space:nowrap;transform:translateX(6px)}
+#axis .y{top:6px;font-weight:700}#axis .m{top:31px;font-size:13px;color:var(--ink3)}#axis .n{top:6px;color:var(--now);font-weight:700;font-size:14px;background:var(--bg)}
+#body{position:relative}
+.tick{position:absolute;top:0;bottom:0;width:1px;background:var(--line)}.tick.y{background:var(--line2)}
+.now{position:absolute;top:0;bottom:0;width:1px;background:var(--now);z-index:3;pointer-events:none}
+.lane{position:relative;border-bottom:1px solid var(--line)}
+.lane:nth-child(even of .lane){background:#ffffff05}
+.lane>div{position:absolute;left:0;top:0;bottom:0;width:var(--side);background:var(--bg);border-right:1px solid var(--line);z-index:4;padding:9px 8px 0 20px;color:var(--c);font-weight:700;font-size:15px;line-height:1.35}
+.lane small{display:block;color:var(--ink3);font-weight:400;font-size:13px}
+.ev{position:absolute;border:0;border-radius:0;border-left:2px solid var(--c);padding:0 6px 0 8px;height:20px;line-height:20px;font-size:14px;text-align:left;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.ev i{font-style:normal;font-weight:400;font-size:13px;color:var(--ink3);margin-left:7px}
+.ev.big{height:44px;border-left-width:4px;border-radius:3px 6px 6px 3px;background:color-mix(in srgb,var(--c) 15%,var(--bg));padding:4px 12px 0 10px;font-size:16px;font-weight:700;line-height:19px}
+.ev.big i{display:block;margin:0;line-height:17px;color:var(--ink2)}
+.ev:hover{background:color-mix(in srgb,var(--c) 28%,var(--bg));z-index:3}
+.ev.on{box-shadow:0 0 0 2px var(--c);background:color-mix(in srgb,var(--c) 32%,var(--bg));z-index:3}
+.ev.rel{background:color-mix(in srgb,var(--c) 26%,var(--bg));box-shadow:0 0 0 1px var(--c);z-index:3}
+.focus .ev:not(.on):not(.rel){opacity:.45}
+.dot{position:absolute;bottom:4px;width:4px;height:10px;padding:0;border:0;border-radius:1px;background:var(--c)}
+#body svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+#body path{fill:none;stroke:var(--ink2);stroke-width:1.5}#body path.next{stroke-dasharray:4 4}
+#map{position:relative;height:46px;border-top:1px solid var(--line2);cursor:pointer;touch-action:none;flex:none}
+#map canvas{width:100%;height:100%;display:block}
+#win{position:absolute;top:0;bottom:0;border:2px solid var(--ink2);border-radius:5px;background:#ffffff14;pointer-events:none}
+#panel{position:absolute;right:0;top:0;bottom:0;width:min(500px,100%);background:var(--bg);border-left:1px solid var(--line2);overflow:auto;padding:14px 28px 40px;z-index:8;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+.nav{display:flex;gap:18px;align-items:center;margin-bottom:16px}
+.nav button{border:0;padding:4px 0;color:var(--ink2)}.nav button:hover{color:var(--ink)}.nav button:disabled{opacity:.35;cursor:default}.nav button:last-child{margin-left:auto;font-size:24px;line-height:1;padding:4px 8px}
+.kind{color:var(--ink2);font-size:14px}.kind b{color:var(--c)}
+h2{font-size:25px;line-height:1.3;margin:6px 0 10px;letter-spacing:-.02em}
+h3{font-size:16px;color:var(--c);margin:26px 0 6px}
+#panel p{margin:0 0 12px}
+.src{display:flex;gap:14px;align-items:center;justify-content:space-between}
+.pdf{border:1px solid var(--c);border-radius:8px;padding:5px 14px;text-decoration:none;font-weight:700;flex:none}
+.eq,.flow{background:var(--bg2);border:1px solid var(--line);border-radius:10px;margin:14px 0;padding:18px 14px;overflow-x:auto;text-align:center}
+.eq math{font-size:19px}
+.flow svg{display:block;width:100%;height:auto}
+.flow text{fill:var(--ink);font-size:15px;font-weight:600;text-anchor:middle;dominant-baseline:central}
+.flow rect{fill:color-mix(in srgb,var(--c) 14%,var(--bg3));stroke:color-mix(in srgb,var(--c) 45%,var(--bg3))}
+.flow path{fill:none;stroke:var(--c);stroke-width:1.8}.flow .cap{fill:var(--ink2);font-size:13px;font-weight:400}
+.screen{position:relative;display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:10px;overflow:hidden;background:#000;padding:0}
+.screen img,.screen iframe{width:100%;height:100%;object-fit:cover;border:0;display:block}
+.screen span{position:absolute;inset:0;margin:auto;width:68px;height:48px;border-radius:12px;background:#000c;display:grid;place-items:center}
+.screen span::before{content:"";border:solid transparent;border-width:11px 0 11px 19px;border-left-color:#fff;margin-left:4px}
+.screen:hover span{background:#e02f2f}
+.vcap{font-size:14px;color:var(--ink2);margin:8px 0 0!important}.vcap b{color:var(--ink);display:block;font-weight:600}
+.vlist{display:flex;gap:8px;margin-top:10px}
+.vlist button{flex:1 1 0;min-width:0;max-width:33%;padding:0 0 5px;border-radius:8px;overflow:hidden;font-size:13px;text-overflow:ellipsis}
+.vlist button[aria-pressed=true]{background:var(--bg3);color:var(--ink);border-color:var(--c)}
+.vlist img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;margin-bottom:4px}
+.rows{list-style:none;margin:0;padding:0}
+.rows button{display:flex;gap:12px;width:100%;border:0;border-radius:0;padding:7px 0;text-align:left;white-space:normal;align-items:baseline}
+.rows span{color:var(--ink3);font-size:13px;flex:none;width:88px}.rows b{flex:1;font-weight:500;color:var(--c);text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--c) 45%,transparent)}.rows em{font-style:normal;color:var(--ink3);font-size:13px}
+.act{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
+.quiet{color:var(--ink2);font-size:14px}
+#panel label{display:block;color:var(--ink2);font-size:14px;margin-top:10px}
+#panel label>*{display:block;width:100%;margin-top:4px;color:var(--ink);font-size:15px}
+textarea{resize:vertical;min-height:58px;field-sizing:content}
+.mine{border-top:1px solid var(--line2);margin-top:28px}
+#tab{position:absolute;inset:0;overflow:auto;padding:16px 20px;background:var(--bg);z-index:7}
+#tab table{border-collapse:collapse;min-width:1060px;width:100%;font-size:14px}
+#tab th{text-align:left;color:var(--ink2);padding:8px 14px 8px 0;border-bottom:1px solid var(--line2);white-space:nowrap}
+#tab td{vertical-align:top;padding:10px 14px 10px 0;border-bottom:1px solid var(--line);white-space:pre-line;min-width:130px}
+#tab td:nth-child(-n+4):not(:nth-child(2)){min-width:0;white-space:nowrap}#tab td:nth-child(2){min-width:180px}
+#tab td button{border:0;padding:0;font-weight:700;text-align:left;white-space:normal;text-decoration:underline;text-underline-offset:3px}
+#tab td small{display:block;color:var(--ink3)}
+dialog{border:1px solid var(--line2);border-radius:14px;background:var(--bg2);color:var(--ink);padding:22px 24px;width:min(740px,calc(100vw - 24px));max-height:88vh;overflow:auto}
+dialog::backdrop{background:#000b}
+#sf{display:flex;gap:7px;flex-wrap:wrap}#sf input{flex:1 1 220px}
+.meta{color:var(--ink2);font-size:14px;margin:0 0 10px}
+#res{list-style:none;margin:0;padding:0}#res li{padding:14px 0;border-top:1px solid var(--line)}#res b{display:block}#res small{color:var(--ink2);font-size:13px}
+details{font-size:14px;color:var(--ink2);margin-top:4px}summary{cursor:pointer}
+#intro{position:fixed;inset:0;background:#05070b;z-index:50;cursor:pointer}
+#intro canvas{position:absolute;inset:0;width:100%;height:100%}
+#intro p{position:absolute;inset:0;margin:0;display:grid;place-content:center;font-size:clamp(38px,8vw,104px);font-weight:800;letter-spacing:-.05em;text-align:center;line-height:1.1;text-shadow:0 0 40px #05070b,0 0 12px #05070b}
+@media(max-width:760px){:root{--side:82px}header,#chips{padding-left:12px;padding-right:12px}h1{width:100%}#q{flex:1 1 100%}#chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.lane>div{padding-left:10px;font-size:13px}#axis strong{padding-left:10px;font-size:20px}#panel{border-left:0;padding:12px 18px 40px}}
+.ev.nw{border-left-style:dotted;font-weight:500}
+.ev.nw.big{background:none;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 45%,transparent)}
+.road{list-style:none;margin:16px 0 0;padding:0;counter-reset:s}
+.road button{display:grid;grid-template-columns:34px 1fr auto;gap:0 12px;width:100%;border:0;border-radius:8px;padding:10px 8px;text-align:left;white-space:normal;align-items:baseline}
+.road button:hover{background:var(--bg2)}
+.road span{width:28px;height:28px;border:1px solid var(--line2);border-radius:50%;display:grid;place-content:center;font-size:14px;color:var(--ink2);grid-row:1/3;align-self:start}
+.road .done span{background:var(--c);border-color:var(--c);color:var(--bg)}
+.road .next{background:var(--bg3)}
+.road b{font-weight:600}.road em{font-style:normal;color:var(--ink3);font-size:13px}.road small{grid-column:2/4;color:var(--ink2);font-size:14px;line-height:1.55;margin-top:2px}
+.step{display:flex;gap:7px;flex-wrap:wrap;align-items:center;background:var(--bg2);border-radius:8px;padding:8px 12px;margin:0 0 14px;font-size:14px}.step b{margin-right:auto;font-weight:500}
+#tab .gap td{white-space:normal;min-width:0;font-size:15px;line-height:1.6}#tab .gap td:nth-child(n){white-space:normal}
+#tab .gap{table-layout:fixed}#tab .gap th:first-child{width:21%}#tab .gap th:last-child{width:19%}
+.gap h3{margin:0 0 4px;font-size:16px;line-height:1.45;color:var(--ink)}.gap .f{color:var(--c);font-size:13px;font-weight:600}
+#tab .gap td button{font-weight:500;color:var(--c)}#tab .gap .p{display:block;margin-bottom:4px}#tab .gap td .st{border:1px solid var(--line2);text-decoration:none;color:var(--ink2);padding:3px 10px;margin-top:8px;font-size:13px}#tab .gap td .st[aria-pressed=true]{color:var(--bg)}
+.gap tr.hit{background:var(--bg2)}
+@media(max-width:760px){#tab .gap{min-width:0;table-layout:auto}.gap thead{display:none}.gap tr,#tab .gap td{display:block;width:auto}.gap tr{border-bottom:1px solid var(--line2);padding:12px 0}#tab .gap td{border:0;padding:4px 0}.gap td[data-h]::before{content:attr(data-h);display:block;color:var(--ink3);font-size:13px}}
+.wt{display:flex;gap:10px;align-items:center;border:1px solid var(--line2);border-radius:8px;padding:8px 12px;margin:0 0 12px;font-size:14px;line-height:1.55}.wt span{flex:1}.wt small{display:block;color:var(--ink2);font-size:13px}.wt a{white-space:nowrap}
+#hub{color:var(--ink2);text-decoration:none;margin-right:8px}#hub:hover{color:var(--ink)}.pdf.nt{background:var(--c);color:var(--bg)}.pdf.nt:hover{filter:brightness(1.1)}
+</style>
+</head>
+<body>
+<div id="intro" hidden><canvas></canvas><p>AI 논문 타임머신</p></div>
+<header>
+  <h1>AI 논문 타임머신</h1><a href="index.html" id="hub">← 학회 지도</a>
+  <input id="q" type="search" placeholder="논문·저자·소식 찾기" aria-label="논문·저자·소식 찾기">
+  <select id="st" aria-label="보기"><option value="">모든 논문</option><option value="w">가중치 공개 논문</option><option value="v">영상 있는 논문</option><option value="my">내 목록</option><option value="1">읽을 것</option><option value="2">읽는 중</option><option value="3">읽음</option></select>
+  <div class="join"><button id="zo" aria-label="축소" title="축소 (Ctrl+휠)">−</button><button id="zi" aria-label="확대" title="확대 (Ctrl+휠)">+</button></div>
+  <button id="nw" aria-pressed="true">소식</button><button id="rd">읽는 순서</button><button id="home">내 조사</button><button id="vc" aria-pressed="false">비교표</button><button id="gb" aria-pressed="false">빈틈 표</button><button id="add">새 논문 찾기</button>
+</header>
+<nav id="chips" aria-label="주제"></nav>
+<div id="stage"><div id="view"><div id="axis"></div><div id="body"></div></div><div id="tab" hidden></div><aside id="panel" hidden aria-label="논문 해설"></aside></div>
+<div id="map"><canvas></canvas><div id="win"></div></div>
+<dialog id="dlg">
+  <h2 style="margin-top:0">새 논문 찾기</h2>
+  <p class="meta">제목이나 주제, 또는 arXiv 번호(예: 2106.09685)를 넣으세요. 영어로 찾으면 결과가 더 많습니다.</p>
+  <form id="sf"><input id="sq" required aria-label="검색어" placeholder="예: vision language action model"><select id="so" aria-label="정렬"><option value="">관련도순</option><option value="new">최근 2년</option><option value="cite">인용 많은 순</option></select><button>찾기</button><button type="button" id="close">닫기</button></form>
+  <p class="meta" id="msg" role="status" style="margin-top:12px"></p><ul id="res"></ul>
+</dialog>
+<script src="bridge.js"></script>
+<script src="papers.js" charset="utf-8"></script>
+<script src="news.js" charset="utf-8"></script>
+<script src="details.js" charset="utf-8"></script>
+<script src="videos.js" charset="utf-8"></script>
+<script>
+'use strict';
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const dn=s=>Date.UTC(+s.slice(0,4),s.slice(5,7)-1,+s.slice(8,10))/864e5,ds=n=>new Date(n*864e5).toISOString().slice(0,10);
+const _n=new Date,T=Date.UTC(_n.getFullYear(),_n.getMonth(),_n.getDate())/864e5,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const store={get(k,v){try{return JSON.parse(localStorage.getItem('pt.'+k))??v}catch{return v}},set(k,v){try{localStorage.setItem('pt.'+k,JSON.stringify(v))}catch{alert('이 브라우저에 저장하지 못했습니다. 백업 파일을 받아 두세요.')}}};
+// 내 자료: my=논문별 상태와 메모, added=직접 넣은 논문, topics=직접 만든 주제
+let my=store.get('my',{}),added=store.get('added',[]),topics=store.get('topics',[]),only='',news=store.get('news',true);
+const COL=['#b9a5ff','#ffb067','#ff8f6b','#a6d96a','#ff8fc0','#5fd4c4','#79b8ff','#e6d15c','#d79bff','#8fe0a0','#f2a7a7','#9fc3d9','#c9b28f','#6fc7e8','#ffc27a'];
+const BASE=[['lm','언어 모델'],['train','학습·정렬'],['agent','추론·에이전트'],['cv','컴퓨터 비전'],['gen','생성 모델'],['mm','멀티모달'],['rl','강화학습'],['robot','로봇'],['wm','월드 모델'],['audio','음성·음악'],['sep','소리 분리'],['uw','수중음향'],['ad','비전 검사'],['sci','과학·의료']];
+const NL=[['nm','모델 출시','#c9ced8'],['na','에이전트·로봇 출시','#e8b48c'],['ng','그림·영상·소리 출시','#e3a3c4'],['ns','과학·수학 소식','#9ad0b4'],['nb','업계·정책 소식','#a9bfe6']];
+const topicsOf=()=>[...BASE,...topics],lanes=()=>[...topicsOf(),...(news?NL:[])],color=l=>NL.find(x=>x[0]==l)?.[2]||COL[Math.max(0,lanes().findIndex(x=>x[0]==l))%COL.length],lname=l=>lanes().find(x=>x[0]==l)?.[1]||'';
+const ST=['','읽을 것','읽는 중','읽음'],NOTE=[['p','어떤 문제를 푸나'],['m','방법'],['r','실험 결과'],['l','한계와 의문점'],['x','내 연구와의 관련']];
+const norm=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/π/g,'pi').replace(/[^\p{L}\p{N}]/gu,'');
+let P=[];function build(){P=[...(window.PAPERS||[]),...added,...(news?window.NEWS||[]:[])].map(p=>({...p,l:my[p.id]?.lane||p.l,n:dn(p.d)}))}
+const get=id=>P.find(p=>p.id==id),me=id=>my[id]||{},label=p=>p.k||p.t,first=p=>p.news||/ (Team|Labs|Intelligence|AI)$/.test(p.a[0]||'')?p.a[0]:(p.a[0]||'').split(' ').pop();
+const vids=p=>[...((window.VIDEOS||{})[p.id]||[]),...(me(p.id).vid||[]).map(v=>[v,'내가 넣은 영상','','내 영상'])];
+const WT=window.WEIGHTS||{},WK=["","상업적으로도 쓸 수 있음","쓸 수 있는 조건이 따로 있음","상업적으로 쓸 수 없음"];
+const papers=()=>P.filter(p=>!p.news),unit=p=>p?.news?'건':'편';
+const parents=p=>[...new Set([...(p.p||[]),...(me(p.id).link||[])])].map(get).filter(Boolean),kids=p=>P.filter(k=>parents(k).includes(p)).sort((a,b)=>a.n-b.n);
+function patch(id,o){my[id]={...me(id),...o};store.set('my',my)}
+const link=p=>/^\d{4}\.\d{4,5}$/.test(p.id)?'https://arxiv.org/abs/'+p.id:/^https:\/\//.test(p.u||'')?p.u:'';
+const auth=(p,n=3)=>p.a.slice(0,n).join(', ')+((p.ac||p.a.length)>n?` 외 ${(p.ac||p.a.length)-n}명`:'');
+const md=p=>{const[,m,d]=p.d.split('-');return`${+m}월 ${+d}일`};
+
+/* 짧은 TeX를 MathML로 바꾼다. frac, sqrt, text, hat, 위아래 첨자만 지원 */
+function tex(s){const k=s.match(/\\[a-z]+|\d+(?:\.\d+)?|\s+|./giu)||[];let i=0;const row=a=>a.length==1?a[0]:`<mrow>${a.join('')}</mrow>`,sp=()=>{while(/^\s+$/.test(k[i]||''))i++};
+  function arg(){sp();if(k[i]=='{'){i++;const r=list('}');i++;return row(r)}return atom()}
+  function atom(){const c=k[i++];if(c==null)return'';if(c=='\\frac'){const a=arg();return`<mfrac>${a}${arg()}</mfrac>`}if(c=='\\sqrt')return`<msqrt>${arg()}</msqrt>`;if(c=='\\hat')return`<mover accent="true">${arg()}<mo>^</mo></mover>`;
+    if(c=='\\text'){let o='';i++;while(k[i]!='}')o+=k[i++];i++;return`<mtext>${esc(o)}</mtext>`}if(c=='\\sum')return'<mo data-u="1">∑</mo>';if(c=='\\prod')return'<mo data-u="1">∏</mo>';if(c=='\\sim')return'<mo>∼</mo>';if(/^\\(min|max)$/.test(c))return`<mo data-u="1">${c.slice(1)}</mo>`;if(c[0]=='\\')return`<mrow><mi>${c.slice(1)}</mi><mspace width=".15em"/></mrow>`;
+    if(/^\d/.test(c))return`<mn>${c}</mn>`;if(/\p{L}/u.test(c))return`<mi>${c}</mi>`;if(/^\s/.test(c))return c.length>1?'<mspace width="1.2em"/>':'';return`<mo${/[()[\]|]/.test(c)?' stretchy="false"':''}>${esc(c)}</mo>`}
+  function list(end){const o=[];while(i<k.length&&k[i]!=end){let a=atom(),lo,hi;for(;;){if(k[i]=='_'){i++;lo=arg()}else if(k[i]=='^'){i++;hi=arg()}else break}if(!a)continue;const u=a.startsWith('<mo data-u');if(lo&&hi)a=u?`<munderover>${a}${lo}${hi}</munderover>`:`<msubsup>${a}${lo}${hi}</msubsup>`;else if(lo)a=u?`<munder>${a}${lo}</munder>`:`<msub>${a}${lo}</msub>`;else if(hi)a=`<msup>${a}${hi}</msup>`;o.push(a)}return o}
+  return`<math display="block">${list().join('')}</math>`}
+/* 흐름 그림: "a>b>c~되돌이 설명" */
+function flow(s){const[a,back]=s.split('~'),b=a.split('>'),H=40,G=24,W=300,x=70,n=b.length;let o='';
+  b.forEach((t,i)=>{const y=4+i*(H+G);o+=`<rect x="${x}" y="${y}" width="${W}" height="${H}" rx="8"/><text x="${x+W/2}" y="${y+H/2}">${esc(t)}</text>`;if(i<n-1){const v=y+H+3;o+=`<path d="M${x+W/2},${v}v${G-8}m-5,-6l5,6l5,-6"/>`}});
+  const h=n*(H+G)-G+8;if(back){const y1=4+(n-1)*(H+G)+H/2,y2=4+H/2+(n>2?H+G:0),r=x+W;o+=`<path d="M${r+3},${y1}h26v${y2-y1}h-23m6,-5l-6,5l6,5"/><text class="cap" transform="translate(${r+46},${(y1+y2)/2}) rotate(90)">${esc(back)}</text>`}
+  return`<div class="flow"><svg viewBox="0 0 440 ${h}" role="img" aria-label="${esc('흐름: '+b.join(', 다음 ')+(back?', '+back:''))}">${o}</svg></div>`}
+/* 영상: 파일로 바로 열면 유튜브가 끼워 넣은 재생을 막으므로 새 탭에서 연다 */
+let vi=0;const web=/^https?:$/.test(location.protocol),thumb=(v,q)=>`https://i.ytimg.com/vi/${esc(v)}/${q}.jpg`;
+function video(p){const V=vids(p),v=V[vi]||V[0];const find=`https://www.youtube.com/results?search_query=${encodeURIComponent(p.t.slice(0,120)+' paper explained')}`;
+  return`<h3>영상${V.length>1?' '+V.length:''}</h3>${v?`<button class="screen" data-play="${esc(v[0])}" aria-label="${esc(v[1])} 재생"><img src="${thumb(v[0],'hqdefault')}" alt=""><span></span></button><p class="vcap"><b>${esc(v[1])}</b>${esc([v[3],v[2]].filter(Boolean).join(' · '))}${web?'':'. 누르면 새 탭에서 열립니다. 시작.bat으로 열면 여기서 바로 재생됩니다.'}</p>${V.length>1?`<div class="vlist">${V.map((x,i)=>`<button data-v="${i}" aria-pressed="${x==v}" title="${esc(x[1])}"><img src="${thumb(x[0],'mqdefault')}" alt="">${esc(x[3])}</button>`).join('')}</div>`:''}`:'<p class="quiet">아직 넣은 영상이 없습니다.</p>'}
+  <div class="act"><a class="quiet" href="${esc(find)}" target="_blank" rel="noopener">유튜브에서 더 찾기</a><button data-a="vid" style="margin-left:auto">영상 주소 넣기</button></div>`}
+
+const view=$('#view'),body=$('#body'),panelEl=$('#panel'),cv=document.createElement('canvas').getContext('2d'),FT='"Pretendard","Malgun Gothic",sans-serif';
+let px=.4,x0=0,sel=null,home=false,road='',lastRoad='',q='',W=800,S=124,mode='t',M0,M1,raf=0,fly=0;
+const X=n=>S+(n-x0)*px,draw=()=>{raf=raf||requestAnimationFrame(()=>{raf=0;mode=='t'?render():mode=='g'?gaps():table()})},side=()=>parseInt(getComputedStyle(document.documentElement).getPropertyValue('--side'));
+const usable=()=>Math.max(120,W-S-(panelEl.hidden||innerWidth<=760?0:panelEl.offsetWidth));
+function shown(p){const m=me(p.id),s=$('#st').value;return(!only||p.l==only)&&(!s||(s=='w'?WT[p.id]:s=='v'?vids(p).length:s=='my'?m.s:m.s==s))&&(!q||norm([p.t,p.k,p.x,p.a.join(' '),p.id,...NOTE.map(n=>m[n[0]])].join(' ')).includes(q))}
+function bounds(){const d=P.map(p=>p.n);M0=Math.min(T-900,...d)-120;M1=Math.max(T,...d)+150}
+function render(){
+  W=view.clientWidth;S=side();bounds();const y0=+ds(Math.floor(x0)).slice(0,4),y1=+ds(Math.ceil(x0+W/px)).slice(0,4),yp=px*365;let ax=`<strong>${y0}</strong>`,h='';
+  const step=px>=1.7?1:px>=.42?3:12;
+  for(let y=y0;y<=y1;y++)for(let m=0;m<12;m+=step){const x=X(Date.UTC(y,m,1)/864e5);if(x<S-1||x>W)continue;h+=`<div class="tick${m?'':' y'}" style="left:${x}px"></div>`;if(!m){if((yp>=48||y%2==0)&&Math.abs(x-X(T))>42)ax+=`<span class="y" style="left:${x}px">${y}</span>`}else ax+=`<span class="m" style="left:${x}px">${m+1}월</span>`}
+  if(X(T)>S){h+=`<div class="now" style="left:${X(T)}px"></div>`;ax+=`<span class="n" style="left:${X(T)}px">오늘</span>`}$('#axis').innerHTML=ax;
+  const vis=P.filter(shown),pos=new Map,s=get(sel),rel=s?new Set([...parents(s),...kids(s)]):new Set,L=lanes().filter(l=>!only||l[0]==only),base=Math.max(74,(view.clientHeight-57)/L.length);let top=0;
+  L.forEach(([l,name])=>{const all=vis.filter(p=>p.l==l),slot=[],put=[],R=only?160:12,w8=p=>(p.id==sel?8:0)+(rel.has(p)?4:0)+(p.b?2:0);let o='';
+    // 고른 논문, 이어진 논문, 핵심 논문 순으로 자리를 잡고 남으면 눈금으로 줄인다
+    all.slice().sort((a,b)=>w8(b)-w8(a)||a.n-b.n).forEach(p=>{const x=X(p.n),big=!!p.b,t=(me(p.id).star?'★ ':'')+label(p),g=(big?`${first(p)} · ${md(p)}`:first(p))+(WT[p.id]?' · 공개':'')+(vids(p).length?' ▶':'')+(me(p.id).s?' · '+ST[me(p.id).s]:'');
+      cv.font=`${big?'700 16px':'600 14px'} ${FT}`;const a=cv.measureText(t).width;cv.font='13px '+FT;const b=cv.measureText(g).width,w=Math.min(300,Math.ceil(big?Math.max(a,b)+34:a+b+30)),k=big?2:1;
+      let r=0;for(;r+k<=R;r++){let ok=true;for(let j=0;j<k;j++)if(!(slot[r+j]||[]).every(([u,v])=>x+w+6<u||x>v+6))ok=false;if(ok){for(let j=0;j<k;j++)(slot[r+j]=slot[r+j]||[]).push([x,x+w]);break}}put.push({p,x,w,r:r+k<=R?r:-1,t,g,big})});
+    const H=Math.max(base,slot.length*24+18+(put.some(v=>v.r<0)?14:0));
+    put.forEach(({p,x,w,r,t,g,big})=>{pos.set(p,{x,y:r<0?top+H-9:top+8+r*24+(big?22:10)});if(x>W||x+w<S)return;const at=`data-id="${esc(p.id)}" title="${esc(p.t)}"`;
+      o+=r<0?`<button class="dot" ${at} style="left:${x}px" aria-label="${esc(p.t)}"></button>`:`<button class="ev${big?' big':''}${p.news?' nw':''}${p.id==sel?' on':''}${rel.has(p)?' rel':''}" ${at} style="left:${x}px;top:${8+r*24}px;width:${w}px">${esc(t)}<i>${esc(g)}</i></button>`});
+    h+=`<div class="lane" style="--c:${color(l)};height:${H}px"><div>${esc(name)}<small>${all.length}${unit(all[0])}</small></div>${o}</div>`;top+=H});
+  if(s&&pos.has(s)){const c=(a,b,k)=>{const A=pos.get(a),B=pos.get(b);if(!A||!B)return'';const d=Math.max(30,Math.abs(B.x-A.x)*.5);return`<path class="${k}" d="M${A.x},${A.y} C${A.x+d},${A.y} ${B.x-d},${B.y} ${B.x},${B.y}"/>`};h+=`<svg aria-hidden="true">${parents(s).map(a=>c(a,s,'')).join('')}${kids(s).map(b=>c(s,b,'next')).join('')}</svg>`}
+  body.innerHTML=h;body.classList.toggle('focus',!!s);map(vis)}
+function map(vis){const c=$('#map canvas'),r=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;if(!w)return;c.width=w*r;c.height=h*r;const g=c.getContext('2d');g.scale(r,r);const n=Math.floor(w/6),bin=Array.from({length:n},()=>[]);
+  vis.forEach(p=>bin[Math.min(n-1,Math.max(0,Math.floor((p.n-M0)/(M1-M0)*n)))].push(p.l));const mx=Math.max(3,...bin.map(b=>b.length)),u=(h-18)/mx;
+  bin.forEach((b,i)=>b.sort().forEach((l,k)=>{g.fillStyle=color(l);g.fillRect(i*6,h-(k+1)*u,5,Math.max(1,u-1))}));g.fillStyle='#a3abb8';g.font='12px '+FT;let last=-99;for(let y=+ds(M0).slice(0,4)+1;y<=+ds(M1).slice(0,4);y++){const x=(dn(y+'-01-01')-M0)/(M1-M0)*w;if(x-last>46&&x<w-30){g.fillText(y,x,13);last=x}}
+  const a=Math.max(0,(x0-M0)/(M1-M0)*w),b=Math.min(w,(x0+usable()/px-M0)/(M1-M0)*w);$('#win').style.left=Math.min(a,w-10)+'px';$('#win').style.width=Math.max(10,b-a)+'px'}
+// 부드럽게 이동한다
+function go(nx,np=px,ms=650,done){cancelAnimationFrame(fly);if(calm||document.hidden)ms=0;const a=x0,b=px,t0=performance.now(),f=t=>{const k=ms?Math.max(0,Math.min(1,(t-t0)/ms)):1,e=1-Math.pow(1-k,3);px=b*Math.pow(np/b,e);x0=a+(nx-a)*e;if(mode=='t')render();if(k<1)fly=requestAnimationFrame(f);else done&&done()};f(t0)}
+
+/* 해설 칸 */
+const li=(p,why)=>`<li><button data-id="${esc(p.id)}"><span>${esc(why)}</span><b>${esc(label(p))}</b><em>${p.d.slice(0,4)}</em></button></li>`;
+const order=()=>P.filter(p=>(shown(p)||p.id==sel)&&!p.news==!get(sel)?.news).sort((a,b)=>a.n-b.n);
+/* 읽는 순서 */
+const ROADS=(window.ROADS||[]).map(r=>({...r,c:r.l=='start'?'#f1f3f6':color(r.l)})),roadOf=l=>ROADS.find(r=>r.l==l),read=id=>me(id).s==3;
+function roadHTML(){const r=roadOf(road),L=r.p.filter(s=>get(s[0])),done=L.filter(s=>read(s[0])).length,nx=L.find(s=>!read(s[0]));panelEl.style.setProperty('--c',r.c);
+  return`<div class="nav"><button data-a="shut" aria-label="닫기">×</button></div><h2>읽는 순서</h2><label>분야<select id="rs">${ROADS.map(x=>`<option value="${x.l}"${x==r?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
+  <p style="margin-top:14px">${esc(r.x)}</p><p class="quiet">${done==L.length?`${L.length}편을 모두 읽었습니다.`:`${L.length}편 중 ${done}편 읽음. 논문을 열어 "읽음"을 누르면 표시됩니다.`}</p>
+  <ol class="road">${L.map((s,i)=>{const p=get(s[0]),ok=read(p.id);return`<li><button data-id="${esc(p.id)}" class="${ok?'done':s==nx?'next':''}"><span>${ok?'✓':i+1}</span><b>${esc(label(p))}</b><em>${ok?'읽음':s==nx?'다음에 읽기':p.d.slice(0,4)}</em><small>${esc(s[1])}</small></button></li>`}).join('')}</ol>`}
+function stepHTML(p){const has=r=>r&&r.p.some(s=>s[0]==p.id),r=has(roadOf(lastRoad))?roadOf(lastRoad):has(roadOf(p.l))?roadOf(p.l):ROADS.find(has);if(!r)return'';const L=r.p.filter(s=>get(s[0])),i=L.findIndex(s=>s[0]==p.id),n=L[i+1];
+  return`<div class="step"><b>${esc(r.name)} 읽는 순서 ${i+1}/${L.length}</b><button data-r="${r.l}">순서 보기</button>${n?`<button data-id="${esc(n[0])}" data-k="${r.l}">다음: ${esc(label(get(n[0])))}</button>`:''}</div>`}
+function openRoad(l){road=lastRoad=l;sel=null;home=false;panel();panelEl.scrollTop=0;draw()}
+function panel(){
+  const p=get(sel);panelEl.hidden=!p&&!home&&!road;if(p){const m=me(p.id),d=(window.DETAILS||{})[p.id],u=link(p),a=parents(p),b=kids(p),O=order(),i=O.indexOf(p);panelEl.style.setProperty('--c',color(p.l));
+    panelEl.innerHTML=`<div class="nav"><button data-id="${esc(O[i-1]?.id||'')}" ${i>0?'':'disabled'}>← 이전</button><button data-id="${esc(O[i+1]?.id||'')}" ${i<O.length-1?'':'disabled'}>다음 →</button><button data-a="shut" aria-label="닫기">×</button></div>
+    <p class="kind" style="margin:0"><b>${esc(lname(p.l))}</b> · ${esc(auth(p,2)||p.v||"")}<br>${p.d.slice(0,4)}년 ${md(p)}</p><h2>${esc(label(p))}</h2>${p.news?"":stepHTML(p)}
+    <div class="src">${p.news?`<a href="${esc(u)}" target="_blank" rel="noopener">출처 보기 (${esc(new URL(u).hostname.replace(/^www\./,""))})</a>`:u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(p.t)}</a>`:`<span>${esc(p.t)}</span>`}${/^\d{4}\.\d+$/.test(p.id)?`<a class="pdf" href="https://arxiv.org/pdf/${p.id}" target="_blank" rel="noopener">PDF</a>`:''}${p.news||!Bridge.local?"":`<button class="pdf nt" data-a="note">${noteDocs[p.id]?"필기 이어서":"필기하기"}</button>`}</div>
+    <div class="act">${[1,2,3].map(i=>`<button data-s="${i}" aria-pressed="${m.s==i}">${ST[i]}</button>`).join('')}<button data-a="star" aria-pressed="${!!m.star}">★ 중요</button></div>
+    ${WT[p.id]?`<div class="wt"><span><b>가중치 공개</b> · ${esc(WT[p.id][2])}<small>${WK[WT[p.id][1]]}${WT[p.id][3]?`. ${esc(WT[p.id][3])}`:""}</small></span><a href="${esc(WT[p.id][0])}" target="_blank" rel="noopener">받는 곳</a></div>`:""}
+    ${p.news?`<h3>무슨 일인가</h3><p>${esc(p.x)}</p>${p.w?`<h3>알아 둘 점</h3><p>${esc(p.w)}</p>`:""}`:""}<div id="vbox">${p.news&&!vids(p).length?"":video(p)}</div>
+    ${p.news?"":d?`<h3>연구 배경</h3><p>${esc(d.g)}</p><h3>핵심 원리</h3><p>${esc(d.i)}</p>${d.e?`<div class="eq">${tex(d.e)}</div>`:''}${d.f?flow(d.f):''}<h3>결과와 의미</h3><p>${esc(d.r)}</p>`:`${p.ab?`<h3>초록</h3><p>${esc(p.ab)}</p>`:''}<p class="quiet">직접 추가한 논문이라 해설이 없습니다. 이 논문의 해설을 써 달라고 Claude에게 요청할 수 있습니다.</p>`}
+    ${a.length||b.length?`<h3>이어 보기</h3><ul class="rows">${a.map(x=>li(x,p.news?(x.news?'앞선 소식':'관련 논문'):x.news?'관련 소식':'바탕 연구')).join('')}${b.map(x=>li(x,x.news?(p.news?'이후 소식':'관련 소식'):'이어진 연구')).join('')}</ul>`:''}
+    ${(g=>g.length?`<h3>남은 문제</h3><ul class="rows">${g.map(x=>`<li><button data-g="${x.id}"><b>${esc(x.t)}</b></button></li>`).join('')}</ul>`:'')(GAPS.filter(x=>x.p.includes(p.id)))}
+    <div class="mine"><h3>내 메모</h3>${(p.news?[["x","메모"]]:NOTE).map(n=>`<label>${n[1]}<textarea data-n="${n[0]}" rows="2">${esc(m[n[0]]||'')}</textarea></label>`).join('')}
+    ${p.news?"</div>":`<label>바탕 연구 직접 잇기<select id="lk"><option value="">논문 고르기</option>${papers().filter(x=>x!=p&&x.n<=p.n&&!a.includes(x)).sort((a,b)=>b.n-a.n).map(x=>`<option value="${esc(x.id)}">${esc(x.d.slice(0,4)+' '+label(x).slice(0,50))}</option>`).join('')}</select></label>
+    <label>주제<select id="mv">${topicsOf().map(l=>`<option value="${l[0]}"${l[0]==p.l?' selected':''}>${esc(l[1])}</option>`).join('')}</select></label>
+    <div class="act"><button data-a="find">비슷한 최신 논문 찾기</button>${p.own?'<button data-a="del">목록에서 삭제</button>':''}</div></div>`}`}
+  else if(road)panelEl.innerHTML=roadHTML();
+  else if(home){const n=i=>P.filter(p=>me(p.id).s==i),g=[...n(2),...n(1)].sort((a,b)=>(me(b.id).star?1:0)-(me(a.id).star?1:0)),un=papers().filter(p=>p.b&&!me(p.id).s&&(!only||p.l==only)).sort((a,b)=>a.n-b.n);panelEl.style.setProperty('--c',COL[0]);
+    panelEl.innerHTML=`<div class="nav"><button data-a="shut" aria-label="닫기">×</button></div><h2>내 조사</h2><p class="quiet">논문 ${papers().length}편${news?`, 소식 ${P.length-papers().length}건`:""}. 읽을 것 ${n(1).length}, 읽는 중 ${n(2).length}, 읽음 ${n(3).length}</p>${g.length?`<h3>이어서 읽기</h3><ul class="rows">${g.slice(0,12).map(p=>li(p,ST[me(p.id).s])).join('')}</ul>`:''}<h3>먼저 읽으면 좋은 논문</h3><ul class="rows">${un.slice(0,8).map(p=>li(p,lname(p.l))).join('')}</ul>
+    <h3>주제 관리</h3><div class="act"><button data-a="topic">주제 추가</button>${topics.length?'<button data-a="untopic">주제 빼기</button>':''}</div><h3>백업</h3><p class="quiet">상태, 메모, 추가한 논문은 이 브라우저에만 저장됩니다.</p><div class="act"><button data-a="save">백업 파일 받기</button><button data-a="load">백업 불러오기</button></div>`}}
+function choose(id,push=true){if(!news&&/^n\d+$/.test(id)){news=true;store.set('news',news);nwb();build();chips()}const p=get(id);if(!p)return;sel=id;home=false;road='';vi=0;if(only&&p.l!=only){only='';chips()}if(!shown(p)){$('#q').value=q='';$('#st').value=''}panel();panelEl.scrollTop=0;if(push)try{history.replaceState(null,'','#'+encodeURIComponent(id))}catch{}
+  if(mode!='t')return;render();const x=X(p.n),w=usable(),near=()=>{const e=$('.ev.on');if(!e)return;const y=e.offsetTop+e.parentElement.offsetTop;if(y<view.scrollTop||y>view.scrollTop+view.clientHeight-120)view.scrollTo({top:Math.max(0,y-view.clientHeight*.35),behavior:calm?'auto':'smooth'})};
+  if(x<S+10||x>S+w-190)go(p.n-w*.4/px,px,650,near);else near()}
+function shut(){sel=null;home=false;road='';panel();draw();try{history.replaceState(null,'',location.pathname+location.search)}catch{}}
+function chips(){$('#chips').innerHTML=[['','전체'],...lanes()].map(([l,n])=>`<button data-l="${l}" aria-pressed="${only==l}">${esc(n)}</button>`).join('')}
+$('#chips').onclick=e=>{const l=e.target.dataset.l;if(l==null)return;only=l;if(sel&&only&&get(sel).l!=only){sel=null;panel()}chips();view.scrollTop=0;if(road&&roadOf(only))road=lastRoad=only;if(home||road)panel();if(l&&mode=='t'){const d=P.filter(p=>p.l==l).map(p=>p.n);if(d.length){W=view.clientWidth;const hi=Math.max(...d),a=Math.max(Math.min(...d)-150,hi-2920),b=hi+620;return go(a,Math.min(1.6,usable()/(b-a)))}}draw()};
+function zoom(k,at){cancelAnimationFrame(fly);at=at??S+usable()/2;const d=x0+(at-S)/px;px=Math.min(12,Math.max(.1,px*k));x0=d-(at-S)/px;draw()}
+const zb=k=>{const d=x0+usable()/2/px,n=Math.min(12,Math.max(.1,px*k));go(d-usable()/2/n,n,300)};$('#zi').onclick=()=>zb(1.6);$('#zo').onclick=()=>zb(1/1.6);
+function setMode(m){mode=m;$('#vc').setAttribute('aria-pressed',m=='c');$('#gb').setAttribute('aria-pressed',m=='g');$('#tab').hidden=m=='t';$('#tab').scrollTop=0;draw()}
+$('#vc').onclick=()=>setMode(mode=='c'?'t':'c');$('#gb').onclick=()=>setMode(mode=='g'?'t':'g');
+const nwb=()=>$('#nw').setAttribute('aria-pressed',news);nwb();$('#nw').onclick=()=>{news=!news;store.set('news',news);nwb();if(!news){if(NL.some(l=>l[0]==only))only='';if(NL.some(l=>l[0]==get(sel)?.l))sel=null}build();chips();panel();draw()};
+$('#rd').onclick=()=>{if(road)return shut();openRoad(roadOf(only)?only:lastRoad||'start')};
+$('#home').onclick=()=>{if(home)return shut();sel=null;road='';home=true;panel();draw()};
+$('#q').oninput=e=>{q=norm(e.target.value);draw()};$('#st').onchange=draw;
+const rowsOf=()=>P.filter(shown).sort((a,b)=>a.n-b.n),paperRows=()=>rowsOf().filter(p=>!p.news);
+$('#q').onkeydown=e=>{if(e.key!='Enter'||!q)return;const f=rowsOf();if(f.length)choose(f[(f.findIndex(x=>x.id==sel)+1)%f.length].id)};
+// 휠은 위아래 스크롤, Shift+휠은 좌우 이동, Ctrl+휠은 확대와 축소
+view.addEventListener('wheel',e=>{const side=e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY);if(!side&&!e.ctrlKey&&!e.metaKey)return;e.preventDefault();if(side&&!e.ctrlKey&&!e.metaKey){cancelAnimationFrame(fly);x0+=(e.deltaX||e.deltaY)/px;draw()}else zoom(Math.exp(-e.deltaY*.0016),Math.max(S,e.clientX-view.getBoundingClientRect().left))},{passive:false});
+let D=null,moved=false;const tc=new Map;
+view.addEventListener('pointerdown',e=>{cancelAnimationFrame(fly);tc.set(e.pointerId,e.clientX);D={x:e.clientX,y:e.clientY,x0,top:view.scrollTop,lx:e.clientX,lt:e.timeStamp,v:0};if(tc.size==1)moved=false});
+view.addEventListener('pointermove',e=>{if(!D||!tc.has(e.pointerId))return;if(tc.size==2){const g=()=>{const[a,b]=[...tc.values()];return[Math.abs(a-b)||1,(a+b)/2]},[a]=g();tc.set(e.pointerId,e.clientX);const[b,m]=g();moved=true;return zoom(b/a,m-view.getBoundingClientRect().left)}
+  const dx=e.clientX-D.x;if(!moved){if(Math.hypot(dx,e.clientY-D.y)<5)return;moved=true;view.setPointerCapture(e.pointerId);view.classList.add('drag')}const dt=Math.max(1,e.timeStamp-D.lt);D.v=.6*D.v+.4*(e.clientX-D.lx)/dt;D.lx=e.clientX;D.lt=e.timeStamp;x0=D.x0-dx/px;if(e.pointerType=='mouse')view.scrollTop=D.top-(e.clientY-D.y);draw()});
+const up=e=>{if(D&&moved&&tc.size==1&&e.type=='pointerup'&&Math.abs(D.v)>.15&&e.timeStamp-D.lt<60)go(x0-D.v*260/px,px,700);tc.delete(e.pointerId);D=null;view.classList.remove('drag')};['pointerup','pointercancel'].forEach(n=>view.addEventListener(n,up));view.addEventListener('pointerleave',e=>{if(!moved)up(e)});
+view.addEventListener('click',e=>{if(moved){moved=false;return}const b=e.target.closest('[data-id]');if(b)choose(b.dataset.id);else if(sel||home||road)shut()});
+const mp=$('#map'),jump=e=>{cancelAnimationFrame(fly);const r=mp.getBoundingClientRect();x0=M0+(e.clientX-r.left)/r.width*(M1-M0)-usable()/px/2;draw()};mp.onpointerdown=e=>{mp.setPointerCapture(e.pointerId);jump(e)};mp.onpointermove=e=>{if(e.buttons)jump(e)};
+document.addEventListener('keydown',e=>{if($('#dlg').open||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key=='Escape'&&(sel||home||road))return shut();const d={ArrowLeft:-1,ArrowRight:1}[e.key];if(!d)return;e.preventDefault();if(sel){const O=order(),n=O[O.findIndex(p=>p.id==sel)+d];if(n)choose(n.id)}else go(x0+d*usable()*.3/px,px,300)});
+addEventListener('hashchange',()=>{const id=decodeURIComponent(location.hash.slice(1));if(id&&id!=sel)choose(id,false)});
+
+/* 빈틈 표: 저자가 밝힌 한계(m)와 시작 방법 제안(s) */
+const GAPS=window.GAPS||[],EQ=['','노트북이나 API로 가능','GPU 한 장 정도 필요','큰 서버나 로봇 필요'];let gs=store.get('gap',{}),gOnly=false,gHit='';
+const gapRows=()=>GAPS.filter(g=>(!only||g.l==only)&&(!gOnly||gs[g.id])&&(!q||norm([g.t,g.k,g.m,g.s,g.q,...g.p.map(i=>get(i)?.t)].join(' ')).includes(q)));
+function gaps(){const R=gapRows(),b=i=>{const p=get(i);return p?`<button class="p" data-id="${esc(i)}">${esc(label(p))} (${p.d.slice(0,4)})</button>`:''},N=papers().filter(p=>(!only||p.l==only)&&(me(p.id).l||'').trim());
+  $('#tab').innerHTML=`<div class="act" style="margin-top:0"><button data-a="gs" aria-pressed="${gOnly}">★ 관심만 보기</button><button data-a="gcsv">엑셀용 CSV 받기</button></div><p class="quiet" style="max-width:860px">"아직 없는 것"은 논문 저자가 직접 밝힌 한계를 쉽게 옮긴 것이고(Claude가 논문을 읽고 찾은 점도 있으며, 그렇게 적어 두었습니다), "작게 시작하는 방법"은 Claude의 제안입니다. 그 뒤 다른 논문이 이미 풀었을 수 있으니, 주제로 정하기 전에 "최근 연구 찾기"로 확인하세요.</p>
+  ${R.length?`<table class="gap"><thead><tr><th>빈틈 ${R.length}개</th><th>지금까지 된 것</th><th>아직 없는 것</th><th>작게 시작하는 방법</th><th>근거 논문</th></tr></thead><tbody>${R.map(g=>`<tr id="gap-${g.id}" class="${g.id==gHit?'hit':''}" style="--c:${color(g.l)}"><td><span class="f">${esc(lname(g.l))}</span><h3>${esc(g.t)}</h3><small>${EQ[g.e]}</small><button class="st" data-gs="${g.id}" aria-pressed="${!!gs[g.id]}">★ 관심</button></td><td data-h="지금까지 된 것">${esc(g.k)}</td><td data-h="아직 없는 것">${esc(g.m)}</td><td data-h="작게 시작하는 방법">${esc(g.s)}</td><td data-h="근거 논문">${g.p.map(b).join('')}${g.f.length?`<small>관련된 다음 연구</small>${g.f.map(b).join('')}`:''}${(g.o||[]).length?`<small>이미 나온 가까운 연구</small>${g.o.map(x=>`<a class="p" href="${/^https:/.test(x[1])?esc(x[1]):`https://arxiv.org/abs/${x[1]}`}" target="_blank" rel="noopener">${esc(x[0])}</a>`).join('')}`:''}<button class="st" data-gq="${esc(g.q)}">최근 연구 찾기</button></td></tr>`).join('')}</tbody></table>`:`<p>${gOnly?'관심으로 표시한 빈틈이 없습니다.':'조건에 맞는 빈틈이 없습니다. 위에서 "전체"를 골라 보세요.'}</p>`}
+  <h3 style="margin-top:28px">내가 적은 한계와 의문점</h3>${N.length?`<table><thead><tr><th>논문</th><th>한계와 의문점</th></tr></thead><tbody>${N.map(p=>`<tr><td><button data-id="${esc(p.id)}">${esc(label(p))}</button></td><td style="white-space:pre-line">${esc(me(p.id).l)}</td></tr>`).join('')}</tbody></table>`:'<p class="quiet">논문을 읽다가 메모의 "한계와 의문점" 칸에 적으면 여기에 모입니다.</p>'}`}
+function openGap(id){const g=GAPS.find(x=>x.id==id);if(!g)return;gHit=id;gOnly=false;$('#q').value=q='';only=g.l;chips();shut();setMode('g');gaps();document.getElementById('gap-'+id)?.scrollIntoView({block:'center'})}
+/* 비교표와 내보내기 */
+function table(){const R=paperRows();$('#tab').innerHTML=`<div class="act" style="margin-top:0"><button data-a="csv">엑셀용 CSV 받기</button><button data-a="bib">BibTeX 받기</button></div>${R.length?`<table><thead><tr><th>날짜</th><th>논문 ${R.length}편</th><th>주제</th><th>상태</th>${NOTE.map(n=>`<th>${n[1]}</th>`).join('')}</tr></thead><tbody>${R.map(p=>{const m=me(p.id);return`<tr><td>${p.d.slice(0,7).replace('-','.')}</td><td><button data-id="${esc(p.id)}">${esc(label(p))}</button><small>${esc(auth(p,1))}</small>${WT[p.id]?`<small>가중치 공개: ${esc(WT[p.id][2])}, ${WK[WT[p.id][1]]}</small>`:""}</td><td>${esc(lname(p.l))}</td><td>${ST[m.s||0]}</td>${NOTE.map(n=>`<td>${esc(m[n[0]]||'')}</td>`).join('')}</tr>`}).join('')}</tbody></table>`:'<p>조건에 맞는 논문이 없습니다. 비교표에는 논문만 나옵니다. 위에서 "전체"와 "모든 논문"을 골라 보세요.</p>'}`}
+function save(name,text,type){const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([text],{type}));l.download=name;l.click();setTimeout(()=>URL.revokeObjectURL(l.href),1e3)}
+// 엑셀이 셀 내용을 수식으로 읽지 않게 = + - @ 로 시작하면 작은따옴표를 붙인다
+const sheet=rows=>'\ufeff'+rows.map(r=>r.map(c=>`"${String(c).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')}"`).join(',')).join('\r\n');
+const gcsv=()=>sheet([['분야','빈틈','지금까지 된 것','아직 없는 것','작게 시작하는 방법','필요한 장비','관심','근거 논문','링크'],...gapRows().map(g=>{const p=g.p.map(get).filter(Boolean);return[lname(g.l),g.t,g.k,g.m,g.s,EQ[g.e],gs[g.id]?'관심':'',p.map(label).join(', '),p.map(link).join(' ')]})]);
+const csv=()=>sheet([['날짜','제목','저자','주제','상태','링크','가중치','사용 조건',...NOTE.map(n=>n[1])],...paperRows().map(p=>{const m=me(p.id);return[p.d,p.t,auth(p),lname(p.l),ST[m.s||0],link(p),WT[p.id]?.[0]||'',WT[p.id]?WT[p.id][2]+' ('+WK[WT[p.id][1]]+')':'',...NOTE.map(n=>m[n[0]]||'')]})]);
+const bib=()=>{const used={};return paperRows().map(p=>{const w=(p.t.toLowerCase().match(/[a-z]{4,}/)||['paper'])[0];let k=(first(p).normalize('NFD').replace(/[^A-Za-z]/g,'')||'anon').toLowerCase()+p.d.slice(0,4)+w;used[k]=(used[k]||0)+1;if(used[k]>1)k+=used[k];const ax=/^\d{4}\.\d+$/.test(p.id),c=s=>String(s).replace(/[{}]/g,'').replace(/([&%#$_])/g,'\\$1');
+  return`@misc{${k},\n  title = {{${c(p.t)}}},\n  author = {${p.a.map(c).join(' and ')}${(p.ac||0)>p.a.length?' and others':''}},\n  year = {${p.d.slice(0,4)}},\n${ax?`  eprint = {${p.id}},\n  archivePrefix = {arXiv},\n`:p.v?`  howpublished = {${c(p.v)}},\n`:''}  url = {${link(p)}}\n}`}).join('\n\n')};
+$('#tab').onclick=e=>{const b=e.target.closest('[data-id]');if(b)return choose(b.dataset.id);const a=e.target.dataset.a,k=e.target.dataset.gs,s=e.target.dataset.gq;if(k){gs[k]?delete gs[k]:gs[k]=1;store.set('gap',gs);gaps()}else if(s)openSearch(s,'new');else if(a=='gs'){gOnly=!gOnly;gaps()}else if(a=='gcsv')save('연구_빈틈표.csv',gcsv(),'text/csv');else if(a=='csv')save('논문_비교표.csv',csv(),'text/csv');else if(a=='bib')save('references.bib',bib(),'text/plain')};
+panelEl.oninput=e=>{const n=e.target.dataset.n;if(n&&sel){const s=me(sel).s;patch(sel,{[n]:e.target.value,...(s?{}:{s:2})});if(!s)panelEl.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s==2));draw()}};
+const again=()=>{const k=panelEl.scrollTop;draw();panel();panelEl.scrollTop=k};
+panelEl.onchange=e=>{if(e.target.id=='rs')return openRoad(e.target.value);if(e.target.id=='mv'){patch(sel,{lane:e.target.value});if(only)only=e.target.value;build();chips()}else if(e.target.id=='lk'&&e.target.value)patch(sel,{link:[...(me(sel).link||[]),e.target.value]});else return;again()};
+panelEl.onclick=e=>{const ro=e.target.dataset.r;if(ro)return openRoad(ro);const gp=e.target.closest('[data-g]');if(gp)return openGap(gp.dataset.g);const b=e.target.closest('[data-id]');if(b){if(road)lastRoad=road;else if(b.dataset.k)lastRoad=b.dataset.k}if(b)return b.dataset.id&&choose(b.dataset.id);const p=get(sel),pl=e.target.closest('[data-play]'),vb=e.target.closest('[data-v]');
+  if(pl){const v=pl.dataset.play;if(!web)return void open('https://www.youtube.com/watch?v='+encodeURIComponent(v),'_blank','noopener');const d=document.createElement('div');d.className='screen';d.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(v)}?autoplay=1&hl=ko" title="영상" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;return pl.replaceWith(d)}
+  if(vb){vi=+vb.dataset.v;$('#vbox').innerHTML=video(p);return}
+  const s=e.target.dataset.s,a=e.target.dataset.a;if(s||a=='star'){patch(sel,s?{s:me(sel).s==s?0:+s}:{star:!me(sel).star});if(s&&noteDocs[sel])Bridge.setStatus(noteDocs[sel].id,me(sel).s);again()}
+  else if(a=='note'){const b=e.target;b.disabled=true;Bridge.openNote({...p,u:p.u||link(p)}).then(ok=>{if(!ok)alert('이 논문은 PDF를 자동으로 받을 수 없습니다. 직접 받은 PDF를 논문필기 창에 끌어다 놓으세요.');setTimeout(syncNotes,8e3)},()=>alert('논문필기가 꺼져 있습니다. 허브를 시작.bat으로 켜 주세요.')).finally(()=>b.disabled=false)}
+  else if(a=='shut')shut();else if(a=='find')openSearch((p.k&&/[a-z]/i.test(p.k)?p.k+' ':'')+p.t.split(':')[0].slice(0,80),'new');
+  else if(a=='vid'){const t=prompt('유튜브 영상 주소를 붙여 넣으세요.');if(!t)return;const v=t.match(/(?:youtu\.be\/|[?&]v=|\/(?:embed|shorts|live)\/)([\w-]{11})(?![\w-])/)?.[1];if(!v)return alert('유튜브 영상 주소가 아닙니다.');if(!vids(p).some(x=>x[0]==v))patch(sel,{vid:[...(me(sel).vid||[]),v]});vi=vids(p).findIndex(x=>x[0]==v);again()}
+  else if(a=='topic'){const n=prompt('새 주제 이름을 적으세요. 예: 자율주행');if(!n?.trim())return;topics.push(['t'+Date.now(),n.trim().slice(0,20)]);store.set('topics',topics);chips();draw();panel()}
+  else if(a=='untopic'){const n=prompt('뺄 주제 이름을 적으세요: '+topics.map(t=>t[1]).join(', ')),t=topics.find(t=>t[1]==n?.trim());if(!t)return;if(P.some(p=>p.l==t[0]))return alert('이 주제에 논문이 있습니다. 먼저 다른 주제로 옮기세요.');topics=topics.filter(x=>x!=t);store.set('topics',topics);if(only==t[0])only='';chips();draw();panel()}
+  else if(a=='del'){if(!confirm(`"${p.t}" 논문과 메모를 삭제할까요? 되돌릴 수 없습니다.`))return;added=added.filter(x=>x.id!=sel);delete my[sel];store.set('added',added);store.set('my',my);build();shut()}
+  else if(a=='save')save(`논문타임머신_백업_${ds(T)}.json`,JSON.stringify({kind:'paper-timeline',my,added,topics,gap:gs},null,1),'application/json');
+  else if(a=='load'){const f=document.createElement('input');f.type='file';f.accept='.json';f.onchange=async()=>{try{restore(JSON.parse(await f.files[0].text()));alert('백업을 불러왔습니다. 같은 논문의 메모는 백업 내용으로 바뀌었습니다.')}catch{alert('논문 타임머신 백업 파일이 아닙니다.')}};f.click()}};
+function restore(j){if(j?.kind!='paper-timeline')throw 0;const has=new Set(P.map(x=>x.id)),n=(j.added||[]).filter(x=>x&&x.id&&x.t&&Array.isArray(x.a)&&/^\d{4}-\d\d-\d\d$/.test(x.d)&&!has.has(x.id)),t=(j.topics||[]).filter(x=>Array.isArray(x)&&/^t\d+$/.test(x[0])&&!topics.some(y=>y[0]==x[0]));added.push(...n);topics.push(...t);my={...my,...j.my};gs={...gs,...j.gap};store.set('gap',gs);store.set('added',added);store.set('topics',topics);store.set('my',my);build();chips();draw();panel()}
+
+/* 새 논문 찾기: OpenAlex 공개 학술 DB */
+let found=[],turn=0;
+function openSearch(t='',o=''){$('#dlg').showModal();if(t){$('#sq').value=t;$('#so').value=o;search()}else $('#sq').focus()}
+$('#add').onclick=()=>openSearch();$('#close').onclick=()=>$('#dlg').close();$('#sf').onsubmit=e=>{e.preventDefault();search()};
+const strip=s=>String(s||'').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
+// arXiv 번호 앞 네 자리는 처음 공개된 연월이다. 검색 DB의 날짜는 나중 판이나 학회 날짜일 때가 있어 연월이 다르면 번호를 따른다(그 달 1일로 표시)
+const day1=(id,d)=>{if(!id)return d;const m=`20${id.slice(0,2)}-${id.slice(2,4)}`;return d.startsWith(m)?d:m+'-01'};
+function conv(w){const locs=[w.primary_location,...(w.locations||[])].filter(Boolean),ax=(String(w.doi||'')+' '+locs.map(l=>l.landing_page_url).join(' ')).match(/arxiv(?:\.org\/(?:abs|pdf)\/|\.)(\d{4}\.\d{4,5})/i);let ab='';if(w.abstract_inverted_index){const o=[];Object.entries(w.abstract_inverted_index).forEach(([k,v])=>v.forEach(i=>o[i]=k));ab=strip(o.join(' ')).slice(0,2500)}
+  const a=(w.authorships||[]).map(x=>x.author?.display_name).filter(Boolean),u=[w.doi,w.primary_location?.landing_page_url,w.id].find(x=>/^https:\/\//.test(x||''));return{id:ax?ax[1]:'oa:'+String(w.id).split('/').pop(),d:day1(ax?.[1],w.publication_date),t:strip(w.title),a:a.slice(0,12),ac:a.length,v:w.primary_location?.source?.display_name||'',u,c:w.cited_by_count,ab,own:1}}
+const has=p=>P.some(x=>x.id==p.id||norm(x.t)==norm(p.t));
+async function search(){const t=$('#sq').value.trim(),o=$('#so').value,k=++turn;if(!t)return;$('#res').innerHTML='';$('#msg').textContent='찾는 중입니다.';const F='select=id,doi,title,publication_date,authorships,cited_by_count,primary_location,locations,abstract_inverted_index',id=t.match(/\d{4}\.\d{4,5}/),B='https://api.openalex.org/works';
+  try{let r;if(id)r=await fetch(`${B}/doi:10.48550/arxiv.${id[0]}?${F}`);else r=await fetch(`${B}?${o=='cite'?'filter=primary_topic.field.id:17,title_and_abstract.search:':'search='}${encodeURIComponent(t.replace(/[,|!?*:]/g,' '))}&per-page=20&${F}`+(o=='new'?`&filter=from_publication_date:${ds(T-730)},to_publication_date:${ds(T)}`:'')+(o=='cite'?'&sort=cited_by_count:desc':''));
+    if(k!=turn)return;if(r.status==404)throw'이 번호의 논문을 찾지 못했습니다. 제목으로 다시 찾아보세요.';if(r.status==429)throw'오늘 무료 검색 한도를 다 썼습니다. 내일 다시 찾아보세요.';if(!r.ok)throw`검색 서버가 오류를 돌려줬습니다(${r.status}). 잠시 뒤 다시 해 보세요.`;
+    const j=await r.json();if(k!=turn)return;const seen=new Set;found=(j.results||[j]).filter(w=>w.title&&w.publication_date).map(conv).filter(p=>!seen.has(norm(p.t))&&seen.add(norm(p.t)));$('#msg').textContent=found.length?`${found.length}편을 찾았습니다.`:'결과가 없습니다. 더 짧은 영어 검색어로 찾아보세요.';results()}
+  catch(e){if(k==turn)$('#msg').textContent=typeof e=='string'?e:'검색 서버에 연결하지 못했습니다. 인터넷 연결을 확인하세요.'}}
+function results(){const def=topicsOf().some(l=>l[0]==get(sel)?.l)?get(sel).l:BASE[0][0];$('#res').innerHTML=found.map((p,i)=>`<li><b>${esc(p.t)}</b><small>${esc(auth(p))}. ${p.d.replace(/-/g,'.')}${p.v?', '+esc(p.v):''}, 인용 ${(p.c||0).toLocaleString()}회</small>${p.ab?`<details><summary>초록 보기</summary>${esc(p.ab)}</details>`:''}<div class="act" style="margin-bottom:0">${has(p)?'<span class="meta" style="margin:0">타임라인에 있습니다</span>':`<select aria-label="주제">${topicsOf().map(l=>`<option value="${l[0]}"${l[0]==def?' selected':''}>${esc(l[1])}</option>`).join('')}</select><button data-i="${i}">읽을 것에 추가</button>`}${link(p)?`<a href="${esc(link(p))}" target="_blank" rel="noopener" style="align-self:center">논문 페이지</a>`:''}</div></li>`).join('')}
+$('#res').onclick=e=>{const i=e.target.dataset.i;if(i==null)return;const p={...found[i],l:e.target.previousElementSibling.value};added.push(p);store.set('added',added);patch(p.id,{s:1});build();draw();panel();const s=document.createElement('span');s.className='meta';s.style.margin=0;s.textContent='추가했습니다';e.target.previousElementSibling.remove();e.target.replaceWith(s)};
+
+/* 시작: 논문이 별이 되어 계보로 이어진 뒤 타임라인의 제자리로 내려앉는다 */
+function intro(){const el=$('#intro'),c=el.querySelector('canvas'),ti=el.querySelector('p');el.hidden=false;const g=c.getContext('2d'),r=devicePixelRatio||1,w=innerWidth,h=innerHeight;c.width=w*r;c.height=h*r;g.scale(r,r);
+  const top=$('#stage').getBoundingClientRect().top+57,L=lanes().map(l=>l[0]),R=Math.random,st=P.map(p=>({p,x:w*(.04+R()*.92),y:h*(.06+R()*.88),X:X(p.n),Y:top+(L.indexOf(p.l)+.5)*(h-top-46)/L.length,s:p.b?3.2:1.9,c:color(p.l)})),by=new Map(st.map(s=>[s.p.id,s])),ln=st.flatMap(s=>parents(s.p).map(a=>[by.get(a.id),s])),dust=Array.from({length:260},()=>[R()*w,R()*h,R()*1.1+.2,R()*.6+.15]);
+  const t0=performance.now(),Z=x=>Math.max(0,Math.min(1,x)),es=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;let id=0,end=false;const stop=()=>{if(end)return;end=true;cancelAnimationFrame(id);el.hidden=true};el.onclick=stop;setTimeout(stop,6e3);addEventListener('keydown',stop,{once:true});
+  (function f(){if(end)return;const t=(performance.now()-t0)/1e3,a=es(Z((t-2.3)/1.3)),k=Z((t-.5)/1.5);g.clearRect(0,0,w,h);dust.forEach(d=>{g.globalAlpha=d[3]*(1-a);g.fillStyle='#dfe7ff';g.beginPath();g.arc(d[0],d[1],d[2],0,7);g.fill()});
+    const at=s=>[s.x+(s.X-s.x)*a+Math.sin(t+s.x)*3*(1-a),s.y+(s.Y-s.y)*a+Math.cos(t+s.y)*3*(1-a)];g.lineWidth=1;ln.forEach(([m,n],i)=>{const q=Z(k*1.8-i/ln.length*.8);if(!q)return;const[x,y]=at(m),[u,v]=at(n);g.globalAlpha=.38*(1-a*.6);g.strokeStyle=n.c;g.beginPath();g.moveTo(x,y);g.lineTo(x+(u-x)*q,y+(v-y)*q);g.stroke()});
+    st.forEach(s=>{const[x,y]=at(s);g.globalAlpha=Z(t*2);g.fillStyle=s.c;g.shadowColor=s.c;g.shadowBlur=14;g.beginPath();g.arc(x,y,s.s,0,7);g.fill();g.shadowBlur=0});ti.style.opacity=Z((t-.3)/.7)*(1-Z((t-2.2)/.6));el.style.opacity=1-Z((t-3.5)/.6);if(t>4.1)return stop();id=requestAnimationFrame(f)})()}
+/* 허브 연결: 논문필기의 읽음 상태를 가져오고, 다른 탭(학회 지도)에서 넣은 논문을 바로 반영한다 */
+let noteDocs={};
+async function syncNotes(){const L=await Bridge.docs();if(!L)return;const typing=panelEl.contains(document.activeElement)&&/TEXTAREA|INPUT|SELECT/.test(document.activeElement.tagName);noteDocs={};L.forEach(d=>{const t=d.status?.tl;if(!t)return;noteDocs[t]=d;if(d.status.at&&get(t)&&(me(t).s||0)!=d.status.s)patch(t,{s:d.status.s})});draw();if(sel&&!typing&&!$('.screen iframe'))again()}
+addEventListener('storage',e=>{if(!/^pt\.(my|added|topics|gap)$/.test(e.key||''))return;my=store.get('my',{});added=store.get('added',[]);topics=store.get('topics',[]);gs=store.get('gap',{});build();chips();draw();if(!panelEl.contains(document.activeElement))panel()});
+addEventListener('focus',syncNotes);
+build();chips();W=view.clientWidth;S=side();bounds();px=(W-S)/((innerWidth>760?3.4:1.6)*365);x0=dn(innerWidth>760?'2023-10-01':'2025-01-01');
+if(!window.PAPERS)document.body.textContent='papers.js를 찾지 못했습니다. index.html과 같은 폴더에 있어야 합니다.';else{render();new ResizeObserver(draw).observe(view);const id=decodeURIComponent(location.hash.slice(1));if(get(id))choose(id,false);else if(!calm&&!document.hidden)intro();syncNotes()}
+</script>
+</body>
+</html>
