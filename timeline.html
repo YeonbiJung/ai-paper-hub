@@ -120,13 +120,13 @@ details{font-size:14px;color:var(--ink2);margin-top:4px}summary{cursor:pointer}
 .gap tr.hit{background:var(--bg2)}
 @media(max-width:760px){#tab .gap{min-width:0;table-layout:auto}.gap thead{display:none}.gap tr,#tab .gap td{display:block;width:auto}.gap tr{border-bottom:1px solid var(--line2);padding:12px 0}#tab .gap td{border:0;padding:4px 0}.gap td[data-h]::before{content:attr(data-h);display:block;color:var(--ink3);font-size:13px}}
 .wt{display:flex;gap:10px;align-items:center;border:1px solid var(--line2);border-radius:8px;padding:8px 12px;margin:0 0 12px;font-size:14px;line-height:1.55}.wt span{flex:1}.wt small{display:block;color:var(--ink2);font-size:13px}.wt a{white-space:nowrap}
-#hub{color:var(--ink2);text-decoration:none;margin-right:8px}#hub:hover{color:var(--ink)}.pdf.nt{background:var(--c);color:var(--bg)}.pdf.nt:hover{filter:brightness(1.1)}
+header a{color:var(--ink2);text-decoration:none;margin-right:8px}header a:hover{color:var(--ink)}.pdf.nt{background:var(--c);color:var(--bg)}.pdf.nt:hover{filter:brightness(1.1)}
 </style>
 </head>
 <body>
 <div id="intro" hidden><canvas></canvas><p>AI 논문 타임머신</p></div>
 <header>
-  <h1>AI 논문 타임머신</h1><a href="index.html" id="hub">← 학회 지도</a>
+  <h1>AI 논문 타임머신</h1><a href="index.html" id="hub">← 학회 지도</a><a href="pipeline.html">로봇 해부도</a>
   <input id="q" type="search" placeholder="논문·저자·소식 찾기" aria-label="논문·저자·소식 찾기">
   <select id="st" aria-label="보기"><option value="">모든 논문</option><option value="w">가중치 공개 논문</option><option value="v">영상 있는 논문</option><option value="my">내 목록</option><option value="1">읽을 것</option><option value="2">읽는 중</option><option value="3">읽음</option></select>
   <div class="join"><button id="zo" aria-label="축소" title="축소 (Ctrl+휠)">−</button><button id="zi" aria-label="확대" title="확대 (Ctrl+휠)">+</button></div>

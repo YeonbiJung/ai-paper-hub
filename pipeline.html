@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>로봇 해부도</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b0f17'/%3E%3Cg fill='none' stroke-width='2' stroke-linejoin='round'%3E%3Cpath d='M6 21l10 5 10-5-10-5z' stroke='%234fd6a8'/%3E%3Cpath d='M6 15.500l10 5 10-5-10-5z' stroke='%23f0a35a'/%3E%3Cpath d='M6 10l10 5 10-5-10-5z' stroke='%235fb0ff'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+:root{color-scheme:dark;--bg:#0b0f17;--bg2:#121824;--bg3:#1a2231;--ink:#f2f4f8;--ink2:#aab4c5;--ink3:#8590a3;--line:#222b3b;--line2:#364257;--c:#f0a35a;--top:58px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scrollbar-color:var(--line2) var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Pretendard","Apple SD Gothic Neo","Malgun Gothic","Segoe UI",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:1px solid var(--line2);border-radius:8px;padding:4px 13px}
+button:hover{border-color:var(--ink2)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+a{color:inherit;text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+[hidden]{display:none!important}
+h1,h2,h3,h4{margin:0;letter-spacing:-.02em;line-height:1.3;text-wrap:balance}
+header{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;min-height:var(--top);padding:10px 24px}
+header h1{font-size:21px;font-weight:800}
+header a{color:var(--ink2);text-decoration:none;font-size:15px}header a:hover{color:var(--ink)}
+header .r{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+
+#top{display:grid;grid-template-columns:minmax(0,1fr) 440px;height:calc(100vh - var(--top));min-height:640px;border-top:1px solid var(--line)}
+#stage{position:relative;display:flex;flex-direction:column;min-width:0;overflow:hidden;
+  background:radial-gradient(60% 50% at var(--gx,50%) var(--gy,45%),color-mix(in srgb,var(--c) 17%,transparent),transparent 72%),var(--bg);transition:background .5s}
+#stage::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.55;
+  background:repeating-linear-gradient(27.300deg,#ffffff0b 0 1px,transparent 1px 46px),repeating-linear-gradient(-27.300deg,#ffffff0b 0 1px,transparent 1px 46px);-webkit-mask:radial-gradient(75% 70% at 50% 50%,#000,transparent);mask:radial-gradient(75% 70% at 50% 50%,#000,transparent)}
+#views{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:6px;padding:14px 24px 0}
+#views button{font-size:14.500px;padding:3px 13px;background:#0b0f17b3}#views button[aria-pressed=true]{background:var(--ink)}
+#wrap{flex:1;min-height:0;position:relative}
+#wrap svg{display:block;width:100%;height:100%;user-select:none;-webkit-user-select:none}
+.foot{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:4px 24px;align-items:baseline;min-height:58px;padding:6px 24px 16px}
+#cap{display:flex;gap:12px;align-items:baseline;font-size:16px;color:var(--ink2);flex:1 1 360px}
+#leg{display:flex;gap:14px;list-style:none;margin:0;padding:0;font-size:14.500px;color:var(--ink2)}
+#cap b{color:var(--c);white-space:nowrap}
+
+/* 부품 */
+.part{--g:12px;cursor:pointer;outline:none;transition:opacity .35s;animation:in .7s both cubic-bezier(.2,.8,.25,1);animation-delay:calc(var(--n)*55ms)}
+@keyframes in{from{opacity:0;transform:translateY(-46px)}}
+.part .nm{fill:var(--ink);font-size:19px;font-weight:750;text-anchor:middle;paint-order:stroke;stroke:var(--bg);stroke-width:6px;stroke-linejoin:round}
+.pl{transform:translateY(calc(var(--i)*-1*var(--g)));transition:transform .55s cubic-bezier(.2,1.25,.35,1);transition-delay:calc(var(--i)*28ms)}
+.pl .t{fill:color-mix(in srgb,var(--c) 13%,#141b28);stroke:color-mix(in srgb,var(--c) 62%,#141b28);stroke-width:1.4;transition:fill .3s,stroke .3s}
+.pl .sl{fill:color-mix(in srgb,var(--c) 34%,#0b0f17)}.pl .sr{fill:color-mix(in srgb,var(--c) 21%,#0b0f17)}
+.pl .gl{fill:none;stroke:color-mix(in srgb,var(--c) 82%,#fff);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;opacity:.9}.pl .gl.w{stroke-width:9}
+.pl text{fill:var(--ink);font-size:16px;font-weight:600;paint-order:stroke;stroke:var(--bg);stroke-width:7px;stroke-linejoin:round}
+.pl .ld{stroke:var(--c);stroke-width:1.4}
+.pl .lb{opacity:0;transition:opacity .2s}
+.part .sh{fill:url(#sh);transition:opacity .4s}
+.part:hover .t,.part:focus-visible .t{stroke:var(--c)}
+.part:focus-visible .nm{text-decoration:underline}
+.part.on{--g:32px}
+.part.on .t{fill:color-mix(in srgb,var(--c) 24%,#141b28);stroke:var(--c);stroke-width:2}
+.part.on .lb{opacity:1;transition:opacity .3s .22s}
+.part.on .nm,.part.with .nm{fill:var(--c)}
+.part.with{--g:18px}.part.with .t{stroke:var(--c);stroke-width:2}
+.pl.hot .t{fill:color-mix(in srgb,var(--c) 58%,#141b28)!important}.pl.hot .gl{stroke:#fff}
+.has .part:not(.on):not(.with){opacity:.36}
+.has .part:not(.on):hover{opacity:1}
+.part.off,.has .part.off:not(.on):not(.with){opacity:.11}
+.wire{transition:opacity .35s}
+.wire path{fill:none;stroke:color-mix(in srgb,var(--c) 48%,#1a2231);stroke-width:2}
+.wire.slow path{stroke-dasharray:2 7;stroke-linecap:round}
+.wire circle{fill:var(--c)}
+.has .wire:not(.lit){opacity:.22}.wire.lit path{stroke:var(--c);stroke-width:3}
+.wire.off,.has .wire.off:not(.lit){opacity:.05}
+
+/* 옆 설명 */
+#panel{border-left:1px solid var(--line);background:var(--bg);overflow:auto;padding:20px 28px 48px;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+#panel .bar{display:flex;gap:14px;align-items:center;color:var(--ink2);font-size:14.500px;margin-bottom:12px}
+#panel .bar button{border:0;padding:4px 0;color:var(--ink2)}#panel .bar button:hover{color:var(--ink)}#panel .bar .pin{margin-left:auto}
+#panel h2{font-size:29px;font-weight:800}#panel .en{color:var(--ink3);font-size:14.500px}
+#panel p{margin:0 0 10px}#panel .one{font-size:17.500px;margin:8px 0 20px}
+#panel h3{font-size:16.500px;color:var(--c);margin:30px 0 8px}
+.role{display:inline-flex;gap:7px;align-items:center}.role i,.dot{width:9px;height:9px;border-radius:50%;background:var(--c);display:inline-block}
+.fact{border-radius:12px;background:color-mix(in srgb,var(--c) 12%,var(--bg));padding:16px 18px}
+.fact b{display:block;font-size:35px;line-height:1.2;font-weight:800;letter-spacing:-.035em;color:var(--c);font-variant-numeric:tabular-nums}
+.fact span{display:block;margin:6px 0 4px;line-height:1.55}
+.lay{list-style:none;margin:0;padding:0}
+.lay li{display:grid;grid-template-columns:104px 1fr;gap:12px;padding:7px 8px;margin:0 -8px;border-radius:7px;cursor:default}
+.lay li:hover{background:var(--bg3)}.lay b{font-weight:650}.lay span{color:var(--ink2)}
+.refs{display:flex;flex-wrap:wrap;gap:3px 14px;font-size:14.500px}
+.refs a{color:var(--ink2);text-decoration-color:var(--line2)}.refs a:hover{color:var(--c)}.refs small{color:var(--ink3);font-size:13px}
+.idea{padding:16px 0 18px;border-top:1px solid var(--line)}h3+.idea{border-top:0;padding-top:4px}
+.idea h4{font-size:18.500px;font-weight:750;margin-bottom:6px}
+.idea p{color:var(--ink2)}.idea p b{color:var(--ink);font-weight:650}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:14.500px;color:var(--ink2);margin-top:10px}
+.star{padding:2px 11px;font-size:14.500px}.star[aria-pressed=true]{background:var(--c);border-color:var(--c);color:#14100a}
+.link{border:0;padding:0;color:var(--ink2);text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:3px}.link:hover{color:var(--c)}
+.go{background:var(--c);border-color:var(--c);color:#14100a;font-weight:700;padding:9px 18px}
+.how{color:var(--ink2);padding-left:1.2em;margin:0 0 22px}.how li{margin:7px 0}
+#x{display:none}
+
+#tip{position:fixed;z-index:20;pointer-events:none;max-width:300px;background:var(--bg3);border:1px solid var(--c);border-radius:10px;padding:10px 14px;font-size:14.500px;line-height:1.5;box-shadow:0 16px 40px -14px #000}
+#tip b{display:block;font-size:16px}#tip span{color:var(--ink2)}
+
+/* 모아 보기 */
+#all{max-width:1240px;margin:0 auto;padding:72px 24px 40px}
+#all h2{font-size:clamp(27px,3.400vw,40px);font-weight:800}
+#all>p{color:var(--ink2);max-width:44em;margin:10px 0 24px}
+.flt{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;background:var(--bg);padding:12px 0;border-bottom:1px solid var(--line2)}
+.flt div{display:flex;flex-wrap:wrap;gap:6px}.flt button{font-size:14.500px;padding:3px 12px}.flt .dot{margin-right:7px}.flt .cp{margin-left:auto}
+.row{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:8px 44px;padding:26px 0;border-bottom:1px solid var(--line)}
+.row h3{font-size:21px;font-weight:750;margin:3px 0 0}.row p{margin:0 0 8px;color:var(--ink2)}.row p b{color:var(--ink);font-weight:650}
+.row .who{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14.500px}.row .who button{border:0;padding:0;color:var(--c)}.row .who button:hover{text-decoration:underline}.row .who span{color:var(--ink3)}
+.none{padding:44px 0;color:var(--ink2)}
+footer{max-width:1240px;margin:0 auto;padding:22px 24px 56px;color:var(--ink3);font-size:14.500px}footer p{margin:0 0 6px;max-width:56em}
+#say{position:fixed;z-index:30;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 18px}
+
+@media(max-width:1179px){
+  #top{display:block;height:calc(100vh - var(--top))}#stage{height:100%}
+  #panel{position:fixed;z-index:15;right:0;top:0;bottom:0;width:min(440px,100%);border-left:1px solid var(--line2);transform:translateX(102%);visibility:hidden;transition:transform .3s cubic-bezier(.2,.8,.25,1),visibility 0s .3s;box-shadow:-30px 0 60px -20px #000}
+  #panel.open{transform:none;visibility:visible;transition:transform .3s cubic-bezier(.2,.8,.25,1)}
+  #x{display:block}.pin{display:none}
+}
+@media(max-width:760px){
+  header,#views,.foot{padding-left:16px;padding-right:16px}header .r{margin-left:0}
+  #top{height:auto;min-height:0}#wrap{overflow-x:auto}#wrap svg{width:900px;height:718px}
+  .row{grid-template-columns:1fr}.flt{position:static}.flt .cp{margin-left:0}#panel{padding:16px 20px 40px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.part{animation:none}.pl,.part,.wire,#stage,#panel,#panel.open{transition:none}.wire circle{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>로봇 해부도</h1><a href="index.html">← 학회 지도</a><a href="timeline.html">타임머신</a>
+  <div class="r"><button id="tour" aria-pressed="false">한 바퀴 따라가기</button><button id="jump"></button></div>
+</header>
+<main>
+  <section id="top" aria-label="로봇 파이프라인">
+    <div id="stage">
+      <div id="views" role="group" aria-label="구조 고르기"></div>
+      <div id="wrap"></div>
+      <div class="foot"><div id="cap" aria-live="polite"></div><ul id="leg"></ul></div>
+    </div>
+    <aside id="panel" aria-label="부품 설명"></aside>
+  </section>
+  <section id="all">
+    <h2>연구거리 모아 보기</h2>
+    <p>최근 논문이 남긴 틈에서 뽑은 출발점입니다. 마음에 드는 것에 별표를 달아 두면 한꺼번에 복사할 수 있습니다.</p>
+    <div class="flt" id="flt"></div>
+    <div id="rows"></div>
+  </section>
+</main>
+<footer>
+  <p>숫자와 “막힌 곳”은 2026년 4월부터 12월까지 나온 논문의 초록과 타임머신의 해설에서 옮겼습니다. 대부분 저자가 직접 잰 값이고, 시험 조건이 서로 달라 논문끼리 바로 견줄 수는 없습니다.</p>
+  <p>연구거리는 그 내용을 바탕으로 한 제안입니다. 이미 누가 했을 수 있으니 시작하기 전에 “비슷한 연구 찾기”로 확인하세요.</p>
+</footer>
+<div id="tip" hidden></div><div id="say" role="status" hidden></div>
+<script src="bridge.js"></script>
+<script src="pipeline-data.js"></script>
+<script>
+'use strict';
+const D=window.PIPE,$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const P=Object.fromEntries(D.parts.map(p=>[p.id,p])),col=p=>D.roles[p.role][1];
+const IDEAS=D.parts.flatMap(p=>p.ideas.map(i=>({...i,p})));
+const wide=matchMedia('(min-width:1180px)');
+let on=null,pin=false,view=D.views[0],tour=0,star=Bridge.get('pipe',{}),fNeed=-1,fRole='',fStar=false;
+
+/* ---------- 무대 ---------- */
+const G={lines:'M-32-24H28M-32-6H32M-32 12H14M-32 30H22',tokens:'M-38-14h18v28h-18zM-12-14h24v28h-24zM20-14h18v28h-18z',target:'M0-28A28 28 0 1 1 0 28A28 28 0 1 1 0-28M0-10A10 10 0 1 1 0 10A10 10 0 1 1 0-10M0-42V-20M0 20V42M-42 0H-20M20 0H42',wave:'M-40 0C-32-34-20-34-12 0S6 34 14 0S32-30 40 0',img:'M-36-30H36V30H-36zM-36 18L-12-6L8 14L20 4L36 18M18-16h.1',grid:'M-36-36H36V36H-36zM-12-36V36M12-36V36M-36-12H36M-36 12H36',pick:'M-36-36H36V36H-36zM-12-36V36M12-36V36M-36-12H36M-36 12H36M-8-8L8 8M8-8L-8 8M16-32L32-16M32-32L16-16',bars:'M-28 30V6M-9 30V-18M10 30V-4M29 30V-30',arm:'M-34 34L-16-10L16-22L32 0M22 8L32 0L42 10M-46 34H-22M-16-10h.1M16-22h.1',arrows:'M-28 28V-20M-38-8L-28-22L-18-8M4 30V-2M-6 8L4-4L14 8M32 28V-30M22-18L32-32L42-18',clock:'M0-34A34 34 0 1 1 0 34A34 34 0 1 1 0-34M0-20V0L16 10',bolt:'M8-38L-20 6H2L-8 38L22-8H0z',merge:'M-38-26C-10-26-10 0 12 0M-38 26C-10 26-10 0 12 0H38M28-10L38 0L28 10',net:'M-32-26L0-4L32-26M-32 26L0-4L32 26M-32-26V26M32-26V26M0-4V30',tree:'M0-36V-14M-28 10V-2H28V10M0-14V10M-36 12h16v16h-16zM-8 12h16v16h-16zM20 12h16v16h-16z',tool:'M0-16A16 16 0 1 1 0 16A16 16 0 1 1 0-16M0-38V-26M0 26V38M-38 0H-26M26 0H38M-27-27L-19-19M19 19L27 27M27-27L19-19M-19 19L-27 27',check:'M-30 2L-8 24L32-24',loop:'M30-10A32 32 0 1 0 30 14M32-32V-8H9',queue:'M-40-16H-24V16H-40zM-16-16H0V16H-16zM8-16H24V16H8zM33-10L42 0L33 10',star:'M0-36L10-11L36-10L15 6L23 32L0 17L-23 32L-15 6L-36-10L-10-11z',search:'M-6-32A24 24 0 1 1-6 16A24 24 0 1 1-6-32M12 10L34 34',fan:'M-34 32C-30-10-16-26 4-34M-34 32C-16 0 6-10 32-12M-34 32C-6 18 16 18 38 24',film:'M-38-26H38V26H-38zM-38-12H38M-38 12H38M-12-12V12M14-12V12',noise:'M-34-28h.1M-10-34h.1M16-24h.1M34-32h.1M-24-6h.1M4-8h.1M28 0h.1M-36 18h.1M-8 16h.1M16 22h.1M36 26h.1M-20 34h.1',flow:'M-38-22C-10-36 8 0 38-16M-38 2C-10-12 8 24 38 8M-38 26C-10 12 8 46 38 30',curve:'M-38 26C-14 26-14-26 10-26S28 4 40 4',skip:'M-36 12C-30-28 10-28 18 10M6 0L18 14L28-3M-38 30H-20M-8 30H10M22 30H40',shield:'M0-36L30-24V2C30 20 14 32 0 38C-14 32-30 20-30 2V-24z',tag:'M-36-20H8L34 2L8 24H-36zM-20 2h.1',scale:'M0-32V30M-18 30H18M-30-20H30M-30-20L-40 6H-20zM30-20L20 6H40z',play:'M-20-30L30 0L-20 30z'};
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const plate=(l,k,n,flip)=>{const i=n-1-k,s=flip?-1:1;return `<g class="pl" data-k="${k}" style="--i:${i}"><path class="sl" d="M-66 0L0 34V41L-66 7z"/><path class="sr" d="M66 0L0 34V41L66 7z"/><path class="t" d="M0-34L66 0L0 34L-66 0z"/><g transform="matrix(.66 .34 -.66 .34 0 0)"><path class="gl${l[2]=='noise'||l[2]=='bars'?' w':''}" d="${G[l[2]]}"/></g><g class="lb"><path class="ld" d="M${s*66} 0H${s*82}"/><text x="${s*88}" y="5.500" text-anchor="${flip?'end':'start'}">${esc(l[0])}</text></g></g>`};
+$('#wrap').innerHTML=`<svg viewBox="0 0 1060 845" role="group" aria-label="로봇 파이프라인 그림. 부품을 고르면 속과 연구거리가 나옵니다."><defs><radialGradient id="sh"><stop offset="0" stop-color="#000" stop-opacity=".75"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient></defs>
+${D.wires.map(([a,b,s,d],i)=>`<g class="wire${s>6?' slow':''}" data-a="${a}" data-b="${b}" style="--c:${col(P[a])}" aria-hidden="true"><path id="w${i}" d="${d}"/>${calm?'':[0,1].map(k=>`<circle r="${s>6?3:4}"><animateMotion dur="${s}s" begin="-${(k*s/2+i*.37).toFixed(2)}s" repeatCount="indefinite"><mpath href="#w${i}"/></animateMotion></circle>`).join('')}</g>`).join('')}
+${D.parts.map((p,n)=>`<g transform="translate(${p.at})"><g class="part" data-id="${p.id}" tabindex="0" role="button" aria-label="${esc(p.n)}: ${esc(p.one)}" style="--c:${col(p)};--n:${n}"><rect class="hit" x="-72" y="-62" width="144" height="146" fill="transparent"/><ellipse class="sh" cy="28" rx="92" ry="42"/><g transform="translate(0 16)">${p.layers.map((l,k)=>[l,k]).reverse().map(([l,k])=>plate(l,k,p.layers.length,p.at[0]>850)).join('')}</g><text class="nm" y="80">${esc(p.n)}</text></g></g>`).join('')}</svg>`;
+$('#views').innerHTML=D.views.map(v=>`<button data-v="${v.id}" aria-pressed="${v.id=='all'}">${v.n}</button>`).join('');
+$('#leg').innerHTML=Object.values(D.roles).map(([n,c])=>`<li class="role" style="--c:${c}"><i></i>${n}</li>`).join('');
+$('#jump').textContent=`연구거리 ${IDEAS.length}개`;
+const node=id=>$(`.part[data-id="${id}"]`),svg=$('#wrap svg');
+
+function light(id,extra=[]){
+  const set=new Set([id,...extra]);
+  svg.classList.toggle('has',!!id);
+  $$('.part').forEach(e=>{const d=e.dataset.id;e.classList.toggle('on',d==id);e.classList.toggle('with',d!=id&&extra.includes(d));e.classList.toggle('off',!!view.on&&!view.on.includes(d));e.querySelector('.hit').setAttribute('y',d==id?-130:-62);e.querySelector('.hit').setAttribute('height',d==id?214:146)});
+  $$('.wire').forEach(e=>{const {a,b}=e.dataset;e.classList.toggle('lit',!!id&&(extra.length?set.has(a)&&set.has(b):a==id||b==id));e.classList.toggle('off',!!view.on&&!(view.on.includes(a)&&view.on.includes(b)))});
+}
+function caption(){const p=P[on];$('#cap').innerHTML=p?`<b>${esc(p.n)}</b><span>${esc(p.x)}</span>`:`<b>${esc(view.n)}</b><span>${esc(view.x)}</span>`}
+function paint(){
+  const p=P[on],s=$('#stage').style;light(on);caption();
+  for(const e of [$('#stage'),$('#panel')])e.style.setProperty('--c',p?col(p):'#f0a35a');
+  if(p){const a=node(on).getBoundingClientRect(),b=$('#stage').getBoundingClientRect();s.setProperty('--gx',((a.left+a.width/2-b.left)/b.width*100).toFixed(1)+'%');s.setProperty('--gy',((a.top+a.height/2-b.top)/b.height*100).toFixed(1)+'%')}else{s.removeProperty('--gx');s.removeProperty('--gy')}
+}
+
+/* ---------- 옆 설명 ---------- */
+const ym=id=>/^\d{4}\./.test(id)?`20${id.slice(0,2)}.${+id.slice(2,4)}`:'2026.12';
+const ref=id=>{const r=D.refs[id];return `<a href="${r[1]?'timeline.html#'+encodeURIComponent(id):'https://arxiv.org/abs/'+id}"${r[1]?'':' target="_blank" rel="noopener"'}>${esc(r[0])}</a> <small>${ym(id)}</small>`};
+const refs=a=>`<div class="refs">${a.map(i=>`<span>${ref(i)}</span>`).join('')}</div>`;
+const find=q=>`<a class="link" target="_blank" rel="noopener" href="https://arxiv.org/search/?searchtype=all&order=-announced_date_first&query=${encodeURIComponent(q)}">비슷한 연구 찾기</a>`;
+const starB=i=>`<button class="star" data-s="${i.id}" aria-pressed="${!!star[i.id]}">★ ${star[i.id]?'담음':'담기'}</button>`;
+const role=p=>`<span class="role" style="--c:${col(p)}"><i></i>${D.roles[p.role][0]}</span>`;
+function panel(){
+  const p=P[on],el=$('#panel');
+  if(!p){el.innerHTML=`<div class="bar"><button id="x">닫기</button></div><h2>로봇이 컵 하나를 옮기기까지</h2><p class="one">로봇 모델을 부품 ${D.parts.length}개로 나눴습니다. 부품마다 지금 막힌 곳과 시작할 만한 연구가 들어 있습니다.</p><ul class="how"><li>부품에 커서를 올리면 층층이 벌어지며 속이 보입니다.</li><li>누르면 설명이 고정됩니다. 빈 곳을 누르면 풀립니다.</li><li>연구거리에 커서를 올리면 함께 봐야 할 부품이 켜집니다.</li><li>구슬이 빠른 길일수록 실제로도 더 자주 오가는 길입니다.</li></ul><button class="go" data-tour>한 바퀴 따라가기</button>`;return}
+  const L=D.tour,k=L.indexOf(on);
+  el.innerHTML=`<div class="bar"><button data-go="${L[(k+L.length-1)%L.length]}">← 이전</button><button data-go="${L[(k+1)%L.length]}">다음 →</button><span class="pin">${pin?'고정됨':'누르면 고정'}</span><button id="x">닫기</button></div>
+  ${role(p)}<h2>${esc(p.n)}</h2><span class="en">${esc(p.en)}</span><p class="one">${esc(p.one)}</p>
+  <div class="fact"><b>${esc(p.fact[0])}</b><span>${esc(p.fact[1])}</span>${refs([p.fact[2]])}</div>
+  <h3>뜯어 보면</h3><ul class="lay">${p.layers.map((l,i)=>`<li data-k="${i}"><b>${esc(l[0])}</b><span>${esc(l[1])}</span></li>`).join('')}</ul>
+  <h3>지금 막힌 곳</h3><p>${esc(p.stuck)}</p>${refs(p.ev)}
+  <h3>시작할 만한 연구</h3>${p.ideas.map(i=>`<div class="idea" data-i="${i.id}"><h4>${esc(i.t)}</h4><p>${esc(i.why)}</p><p><b>첫 실험</b> ${esc(i.how)}</p>${refs(i.r)}<div class="meta">${starB(i)}<span>${D.need[i.need]}</span><span>함께 볼 부품: ${i.w.map(w=>esc(P[w].n)).join(', ')}</span>${find(i.q)}</div></div>`).join('')}
+  <h3>먼저 읽을 논문</h3>${refs(p.base)}`;
+  el.scrollTop=0;
+}
+function show(id,fix=false){
+  if(id==on&&fix==pin&&id){if(fix)$('#panel').classList.add('open');return}
+  on=id;pin=!!id&&fix;paint();panel();$('#panel').classList.toggle('open',pin);
+  if(fix||!id)history.replaceState(null,'',id?'#'+id:location.pathname+location.search);
+}
+function stop(){clearInterval(tour);tour=0;$('#tour').textContent='한 바퀴 따라가기';$('#tour').setAttribute('aria-pressed','false')}
+function start(){
+  let k=-1;const next=()=>{if(++k>=D.tour.length){stop();show(null);return}on=D.tour[k];pin=false;paint();panel()};
+  view=D.views[0];views();$('#panel').classList.remove('open');next();tour=setInterval(next,3800);$('#tour').textContent='멈추기';$('#tour').setAttribute('aria-pressed','true');scrollTo({top:0});
+}
+function views(){$$('#views button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==view.id))}
+
+/* ---------- 손길 ---------- */
+let wait=0;const tip=$('#tip');
+const peek=(p,x,y)=>{tip.style.setProperty('--c',col(p));tip.innerHTML=`<b>${esc(p.n)}</b>${esc(p.one)}<br><span>${esc(p.fact[0])}: ${esc(p.fact[1])}</span>`;tip.hidden=false;const r=tip.getBoundingClientRect();tip.style.left=Math.max(8,Math.min(innerWidth-r.width-8,x+20))+'px';tip.style.top=Math.max(8,y+24+r.height>innerHeight?y-r.height-16:y+24)+'px'};
+svg.addEventListener('pointerover',e=>{
+  const g=e.target.closest('.part');clearTimeout(wait);if(!g||e.pointerType=='touch'||tour)return;
+  const p=P[g.dataset.id],x=e.clientX,y=e.clientY;
+  wait=setTimeout(()=>{if(pin){light(p.id==on?on:p.id);if(p.id!=on)peek(p,x,y)}else{show(p.id);if(!wide.matches)peek(p,x,y)}},110);
+});
+svg.addEventListener('pointerout',e=>{if(e.relatedTarget?.closest?.('.part')==e.target.closest('.part'))return;clearTimeout(wait);tip.hidden=true;if(pin)light(on)});
+$('#stage').addEventListener('click',e=>{if(e.target.closest('#views'))return;const g=e.target.closest('.part');clearTimeout(wait);tip.hidden=true;if(tour)stop();if(g)show(g.dataset.id,!(pin&&g.dataset.id==on));else show(null)});
+svg.addEventListener('keydown',e=>{const g=e.target.closest('.part');if(g&&(e.key=='Enter'||e.key==' ')){e.preventDefault();if(tour)stop();show(g.dataset.id,true)}});
+svg.addEventListener('focusin',e=>{const g=e.target.closest('.part');if(g&&!pin&&!tour&&g.matches(':focus-visible'))show(g.dataset.id)});
+addEventListener('keydown',e=>{if(e.key=='Escape'){stop();show(null)}});
+$('#views').onclick=e=>{const v=e.target.dataset.v;if(!v)return;if(tour)stop();view=D.views.find(x=>x.id==v);views();show(null);paint()};
+const toggle=()=>tour?stop():start();$('#tour').onclick=toggle;$('#jump').onclick=()=>$('#all').scrollIntoView();
+$('#panel').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.s)return mark(b.dataset.s);if(tour)stop();if(b.id=='x')show(null);else if(b.dataset.go)show(b.dataset.go,true);else if('tour' in b.dataset)start()};
+$('#panel').addEventListener('pointerover',e=>{
+  const l=e.target.closest('.lay li'),i=e.target.closest('.idea');$$('.pl.hot').forEach(x=>x.classList.remove('hot'));
+  if(l)node(on).querySelector(`.pl[data-k="${l.dataset.k}"]`).classList.add('hot');
+  light(on,i?IDEAS.find(x=>x.id==i.dataset.i).w:[]);
+});
+$('#panel').addEventListener('pointerleave',()=>{$$('.pl.hot').forEach(x=>x.classList.remove('hot'));light(on)});
+
+/* ---------- 모아 보기 ---------- */
+const picked=()=>IDEAS.filter(i=>star[i.id]);
+function say(t){const s=$('#say');s.textContent=t;s.hidden=false;clearTimeout(say.t);say.t=setTimeout(()=>s.hidden=true,2600)}
+function mark(id){star[id]?delete star[id]:star[id]=1;Bridge.set('pipe',star);$$(`[data-s="${id}"]`).forEach(b=>{b.setAttribute('aria-pressed',!!star[id]);b.textContent='★ '+(star[id]?'담음':'담기')});filters();if(fStar)rows()}
+function filters(){
+  const b=(k,v,t,a,c='')=>`<button data-${k}="${v}" aria-pressed="${a}">${c}${t}</button>`,n=picked().length;
+  $('#flt').innerHTML=`<div role="group" aria-label="필요한 것">${b('n',-1,'모두',fNeed<0)}${D.need.map((t,i)=>b('n',i,t,fNeed==i)).join('')}</div><div role="group" aria-label="분야">${Object.entries(D.roles).map(([k,[t,c]])=>b('r',k,t,fRole==k,`<i class="dot" style="--c:${c}"></i>`)).join('')}</div><div>${b('t',1,`★ 담은 것 ${n}개`,fStar)}</div>${n?'<button class="cp" data-c="1">담은 것 복사</button>':''}`;
+}
+function rows(){
+  const R=IDEAS.filter(i=>(fNeed<0||i.need==fNeed)&&(!fRole||i.p.role==fRole)&&(!fStar||star[i.id]));
+  $('#rows').innerHTML=R.map(i=>`<article class="row" style="--c:${col(i.p)}"><div><div class="who"><button data-go="${i.p.id}">${esc(i.p.n)}</button><span>${D.need[i.need]}</span></div><h3>${esc(i.t)}</h3><div class="meta">${starB(i)}${find(i.q)}</div></div><div><p>${esc(i.why)}</p><p><b>첫 실험</b> ${esc(i.how)}</p>${refs(i.r)}</div></article>`).join('')||`<p class="none">${fStar&&!picked().length?'아직 담은 연구거리가 없습니다. 마음에 드는 것의 ★ 담기를 눌러 보세요.':'조건에 맞는 연구거리가 없습니다. 고른 조건을 줄여 보세요.'}</p>`;
+}
+const text=()=>picked().map(i=>`## ${i.t}\n- 부품: ${i.p.n} (함께 볼 부품: ${i.w.map(w=>P[w].n).join(', ')})\n- 필요한 것: ${D.need[i.need]}\n- 왜: ${i.why}\n- 첫 실험: ${i.how}\n- 근거 논문: ${i.r.map(r=>D.refs[r][0]+(/^\d{4}\./.test(r)?` (arXiv:${r})`:'')).join(', ')}`).join('\n\n');
+$('#flt').onclick=async e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.c){try{await navigator.clipboard.writeText(text());say(`연구거리 ${picked().length}개를 복사했습니다`)}catch{say('복사하지 못했습니다. 브라우저의 클립보드 권한을 확인하세요')}return}
+  if(d.n)fNeed=+d.n;if(d.r)fRole=fRole==d.r?'':d.r;if(d.t)fStar=!fStar;filters();rows();
+};
+$('#rows').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.s)return mark(b.dataset.s);if(b.dataset.go){if(tour)stop();scrollTo({top:0});show(b.dataset.go,true)}};
+
+const from=()=>{const id=location.hash.slice(1);if(P[id])show(id,true)};
+addEventListener('hashchange',from);addEventListener('resize',()=>paint());
+filters();rows();panel();paint();from();
+</script>
+</body>
+</html>
