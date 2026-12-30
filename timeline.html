@@ -157,10 +157,11 @@ let my=store.get('my',{}),added=store.get('added',[]),topics=store.get('topics',
 const COL=['#b9a5ff','#ffb067','#ff8f6b','#a6d96a','#ff8fc0','#5fd4c4','#79b8ff','#e6d15c','#d79bff','#8fe0a0','#f2a7a7','#9fc3d9','#c9b28f','#6fc7e8','#ffc27a'];
 const BASE=[['lm','언어 모델'],['train','학습·정렬'],['agent','추론·에이전트'],['cv','컴퓨터 비전'],['gen','생성 모델'],['mm','멀티모달'],['rl','강화학습'],['robot','로봇'],['wm','월드 모델'],['audio','음성·음악'],['sep','소리 분리'],['uw','수중음향'],['ad','비전 검사'],['sci','과학·의료']];
 const NL=[['nm','모델 출시','#c9ced8'],['na','에이전트·로봇 출시','#e8b48c'],['ng','그림·영상·소리 출시','#e3a3c4'],['ns','과학·수학 소식','#9ad0b4'],['nb','업계·정책 소식','#a9bfe6']];
-const topicsOf=()=>[...BASE,...topics],lanes=()=>[...topicsOf(),...(news?NL:[])],color=l=>NL.find(x=>x[0]==l)?.[2]||COL[Math.max(0,lanes().findIndex(x=>x[0]==l))%COL.length],lname=l=>lanes().find(x=>x[0]==l)?.[1]||'';
+// 숨긴 분야는 내가 직접 넣은 논문이 있을 때만 나온다. 색은 숨겨도 바뀌지 않게 원래 순서로 정한다
+const HIDE=window.HIDE||[],topicsOf=()=>[...BASE.filter(([l])=>!HIDE.includes(l)||P.some(p=>p.l==l)),...topics],lanes=()=>[...topicsOf(),...(news?NL:[])],color=l=>NL.find(x=>x[0]==l)?.[2]||COL[Math.max(0,[...BASE,...topics].findIndex(x=>x[0]==l))%COL.length],lname=l=>lanes().find(x=>x[0]==l)?.[1]||'';
 const ST=['','읽을 것','읽는 중','읽음'],NOTE=[['p','어떤 문제를 푸나'],['m','방법'],['r','실험 결과'],['l','한계와 의문점'],['x','내 연구와의 관련']];
 const norm=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/π/g,'pi').replace(/[^\p{L}\p{N}]/gu,'');
-let P=[];function build(){P=[...(window.PAPERS||[]),...added,...(news?window.NEWS||[]:[])].map(p=>({...p,l:my[p.id]?.lane||p.l,n:dn(p.d)}))}
+let P=[];function build(){const base=window.PAPERS||[],had=new Set(base.map(p=>p.id));P=[...base,...added.filter(p=>!had.has(p.id)),...(news?window.NEWS||[]:[])].map(p=>({...p,l:my[p.id]?.lane||p.l,n:dn(p.d)}))}
 const get=id=>P.find(p=>p.id==id),me=id=>my[id]||{},label=p=>p.k||p.t,first=p=>p.news||/ (Team|Labs|Intelligence|AI)$/.test(p.a[0]||'')?p.a[0]:(p.a[0]||'').split(' ').pop();
 const vids=p=>[...((window.VIDEOS||{})[p.id]||[]),...(me(p.id).vid||[]).map(v=>[v,'내가 넣은 영상','','내 영상'])];
 const WT=window.WEIGHTS||{},WK=["","상업적으로도 쓸 수 있음","쓸 수 있는 조건이 따로 있음","상업적으로 쓸 수 없음"];
@@ -224,7 +225,7 @@ function go(nx,np=px,ms=650,done){cancelAnimationFrame(fly);if(calm||document.hi
 const li=(p,why)=>`<li><button data-id="${esc(p.id)}"><span>${esc(why)}</span><b>${esc(label(p))}</b><em>${p.d.slice(0,4)}</em></button></li>`;
 const order=()=>P.filter(p=>(shown(p)||p.id==sel)&&!p.news==!get(sel)?.news).sort((a,b)=>a.n-b.n);
 /* 읽는 순서 */
-const ROADS=(window.ROADS||[]).map(r=>({...r,c:r.l=='start'?'#f1f3f6':color(r.l)})),roadOf=l=>ROADS.find(r=>r.l==l),read=id=>me(id).s==3;
+const ROADS=(window.ROADS||[]).filter(r=>!HIDE.includes(r.l)).map(r=>({...r,c:r.l=='start'?'#f1f3f6':color(r.l)})),roadOf=l=>ROADS.find(r=>r.l==l),read=id=>me(id).s==3;
 function roadHTML(){const r=roadOf(road),L=r.p.filter(s=>get(s[0])),done=L.filter(s=>read(s[0])).length,nx=L.find(s=>!read(s[0]));panelEl.style.setProperty('--c',r.c);
   return`<div class="nav"><button data-a="shut" aria-label="닫기">×</button></div><h2>읽는 순서</h2><label>분야<select id="rs">${ROADS.map(x=>`<option value="${x.l}"${x==r?' selected':''}>${esc(x.name)}</option>`).join('')}</select></label>
   <p style="margin-top:14px">${esc(r.x)}</p><p class="quiet">${done==L.length?`${L.length}편을 모두 읽었습니다.`:`${L.length}편 중 ${done}편 읽음. 논문을 열어 "읽음"을 누르면 표시됩니다.`}</p>
@@ -280,7 +281,7 @@ document.addEventListener('keydown',e=>{if($('#dlg').open||/INPUT|TEXTAREA|SELEC
 addEventListener('hashchange',()=>{const id=decodeURIComponent(location.hash.slice(1));if(id&&id!=sel)choose(id,false)});
 
 /* 빈틈 표: 저자가 밝힌 한계(m)와 시작 방법 제안(s) */
-const GAPS=window.GAPS||[],EQ=['','노트북이나 API로 가능','GPU 한 장 정도 필요','큰 서버나 로봇 필요'];let gs=store.get('gap',{}),gOnly=false,gHit='';
+const GAPS=(window.GAPS||[]).filter(g=>!HIDE.includes(g.l)),EQ=['','노트북이나 API로 가능','GPU 한 장 정도 필요','큰 서버나 로봇 필요'];let gs=store.get('gap',{}),gOnly=false,gHit='';
 const gapRows=()=>GAPS.filter(g=>(!only||g.l==only)&&(!gOnly||gs[g.id])&&(!q||norm([g.t,g.k,g.m,g.s,g.q,...g.p.map(i=>get(i)?.t)].join(' ')).includes(q)));
 function gaps(){const R=gapRows(),b=i=>{const p=get(i);return p?`<button class="p" data-id="${esc(i)}">${esc(label(p))} (${p.d.slice(0,4)})</button>`:''},N=papers().filter(p=>(!only||p.l==only)&&(me(p.id).l||'').trim());
   $('#tab').innerHTML=`<div class="act" style="margin-top:0"><button data-a="gs" aria-pressed="${gOnly}">★ 관심만 보기</button><button data-a="gcsv">엑셀용 CSV 받기</button></div><p class="quiet" style="max-width:860px">"아직 없는 것"은 논문 저자가 직접 밝힌 한계를 쉽게 옮긴 것이고(Claude가 논문을 읽고 찾은 점도 있으며, 그렇게 적어 두었습니다), "작게 시작하는 방법"은 Claude의 제안입니다. 그 뒤 다른 논문이 이미 풀었을 수 있으니, 주제로 정하기 전에 "최근 연구 찾기"로 확인하세요.</p>
