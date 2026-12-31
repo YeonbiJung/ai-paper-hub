@@ -120,6 +120,7 @@ details{font-size:14px;color:var(--ink2);margin-top:4px}summary{cursor:pointer}
 .gap tr.hit{background:var(--bg2)}
 @media(max-width:760px){#tab .gap{min-width:0;table-layout:auto}.gap thead{display:none}.gap tr,#tab .gap td{display:block;width:auto}.gap tr{border-bottom:1px solid var(--line2);padding:12px 0}#tab .gap td{border:0;padding:4px 0}.gap td[data-h]::before{content:attr(data-h);display:block;color:var(--ink3);font-size:13px}}
 .wt{display:flex;gap:10px;align-items:center;border:1px solid var(--line2);border-radius:8px;padding:8px 12px;margin:0 0 12px;font-size:14px;line-height:1.55}.wt span{flex:1}.wt small{display:block;color:var(--ink2);font-size:13px}.wt a{white-space:nowrap}
+.sites{list-style:none;margin:0;padding:0}.sites li{display:flex;gap:12px;align-items:baseline;padding:4px 0}.sites a{flex:0 0 46%}.sites span{color:var(--ink2);font-size:14px}.won{margin:0 0 4px!important}.won b{color:var(--ink)}
 header a{color:var(--ink2);text-decoration:none;margin-right:8px}header a:hover{color:var(--ink)}.pdf.nt{background:var(--c);color:var(--bg)}.pdf.nt:hover{filter:brightness(1.1)}
 </style>
 </head>
@@ -130,7 +131,7 @@ header a{color:var(--ink2);text-decoration:none;margin-right:8px}header a:hover{
   <input id="q" type="search" placeholder="논문·저자·소식 찾기" aria-label="논문·저자·소식 찾기">
   <select id="st" aria-label="보기"><option value="">모든 논문</option><option value="w">가중치 공개 논문</option><option value="v">영상 있는 논문</option><option value="my">내 목록</option><option value="1">읽을 것</option><option value="2">읽는 중</option><option value="3">읽음</option></select>
   <div class="join"><button id="zo" aria-label="축소" title="축소 (Ctrl+휠)">−</button><button id="zi" aria-label="확대" title="확대 (Ctrl+휠)">+</button></div>
-  <button id="nw" aria-pressed="true">소식</button><button id="rd">읽는 순서</button><button id="home">내 조사</button><button id="vc" aria-pressed="false">비교표</button><button id="gb" aria-pressed="false">빈틈 표</button><button id="add">새 논문 찾기</button>
+  <button id="nw" aria-pressed="true">소식</button><button id="cu" aria-pressed="true" title="우수논문상, 요즘 인기 논문, 우수 학술지, 염기웅 님 소개 글">소개</button><button id="rd">읽는 순서</button><button id="home">내 조사</button><button id="vc" aria-pressed="false">비교표</button><button id="gb" aria-pressed="false">빈틈 표</button><button id="add">새 논문 찾기</button>
 </header>
 <nav id="chips" aria-label="주제"></nav>
 <div id="stage"><div id="view"><div id="axis"></div><div id="body"></div></div><div id="tab" hidden></div><aside id="panel" hidden aria-label="논문 해설"></aside></div>
@@ -146,6 +147,7 @@ header a{color:var(--ink2);text-decoration:none;margin-right:8px}header a:hover{
 <script src="news.js" charset="utf-8"></script>
 <script src="details.js" charset="utf-8"></script>
 <script src="videos.js" charset="utf-8"></script>
+<script src="curated.js" charset="utf-8"></script>
 <script>
 'use strict';
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -153,19 +155,21 @@ const dn=s=>Date.UTC(+s.slice(0,4),s.slice(5,7)-1,+s.slice(8,10))/864e5,ds=n=>ne
 const _n=new Date,T=Date.UTC(_n.getFullYear(),_n.getMonth(),_n.getDate())/864e5,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const store={get(k,v){try{return JSON.parse(localStorage.getItem('pt.'+k))??v}catch{return v}},set(k,v){try{localStorage.setItem('pt.'+k,JSON.stringify(v))}catch{alert('이 브라우저에 저장하지 못했습니다. 백업 파일을 받아 두세요.')}}};
 // 내 자료: my=논문별 상태와 메모, added=직접 넣은 논문, topics=직접 만든 주제
-let my=store.get('my',{}),added=store.get('added',[]),topics=store.get('topics',[]),only='',news=store.get('news',true);
+let my=store.get('my',{}),added=store.get('added',[]),topics=store.get('topics',[]),only='',news=store.get('news',true),cur=store.get('cur',true);
 const COL=['#b9a5ff','#ffb067','#ff8f6b','#a6d96a','#ff8fc0','#5fd4c4','#79b8ff','#e6d15c','#d79bff','#8fe0a0','#f2a7a7','#9fc3d9','#c9b28f','#6fc7e8','#ffc27a'];
 const BASE=[['lm','언어 모델'],['train','학습·정렬'],['agent','추론·에이전트'],['cv','컴퓨터 비전'],['gen','생성 모델'],['mm','멀티모달'],['rl','강화학습'],['robot','로봇'],['wm','월드 모델'],['audio','음성·음악'],['sep','소리 분리'],['uw','수중음향'],['ad','비전 검사'],['sci','과학·의료']];
 const NL=[['nm','모델 출시','#c9ced8'],['na','에이전트·로봇 출시','#e8b48c'],['ng','그림·영상·소리 출시','#e3a3c4'],['ns','과학·수학 소식','#9ad0b4'],['nb','업계·정책 소식','#a9bfe6']];
+// 다른 곳에서 소개한 논문. 자료는 curated.js, 그 뒤에 나온 것은 refresh()가 채운다
+const CL=[['ca','우수논문상','#ffd166'],['ch','요즘 인기','#ff9e80'],['cj','우수 학술지','#9db4ff'],['cg','염기웅 소개','#7fe0b8']];let CUR=window.CURATED||[];
 // 숨긴 분야는 내가 직접 넣은 논문이 있을 때만 나온다. 색은 숨겨도 바뀌지 않게 원래 순서로 정한다
-const HIDE=window.HIDE||[],topicsOf=()=>[...BASE.filter(([l])=>!HIDE.includes(l)||P.some(p=>p.l==l)),...topics],lanes=()=>[...topicsOf(),...(news?NL:[])],color=l=>NL.find(x=>x[0]==l)?.[2]||COL[Math.max(0,[...BASE,...topics].findIndex(x=>x[0]==l))%COL.length],lname=l=>lanes().find(x=>x[0]==l)?.[1]||'';
+const HIDE=window.HIDE||[],topicsOf=()=>[...BASE.filter(([l])=>!HIDE.includes(l)||P.some(p=>p.l==l)),...topics],lanes=()=>[...topicsOf(),...(cur?CL:[]),...(news?NL:[])],color=l=>[...NL,...CL].find(x=>x[0]==l)?.[2]||COL[Math.max(0,[...BASE,...topics].findIndex(x=>x[0]==l))%COL.length],lname=l=>lanes().find(x=>x[0]==l)?.[1]||'';
 const ST=['','읽을 것','읽는 중','읽음'],NOTE=[['p','어떤 문제를 푸나'],['m','방법'],['r','실험 결과'],['l','한계와 의문점'],['x','내 연구와의 관련']];
 const norm=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/π/g,'pi').replace(/[^\p{L}\p{N}]/gu,'');
-let P=[];function build(){const base=window.PAPERS||[],had=new Set(base.map(p=>p.id));P=[...base,...added.filter(p=>!had.has(p.id)),...(news?window.NEWS||[]:[])].map(p=>({...p,l:my[p.id]?.lane||p.l,n:dn(p.d)}))}
+let P=[];function build(){const base=window.PAPERS||[],had=new Set(base.map(p=>p.id));P=[...base,...added.filter(p=>!had.has(p.id)),...(news?window.NEWS||[]:[]),...(cur?CUR.map(p=>({...p,news:1,cu:1,p:[...(p.p||[]),...(p.ax&&!p.p?[p.ax]:[])]})):[])].map(p=>({...p,l:my[p.id]?.lane||p.l,n:dn(p.d)}))}
 const get=id=>P.find(p=>p.id==id),me=id=>my[id]||{},label=p=>p.k||p.t,first=p=>p.news||/ (Team|Labs|Intelligence|AI)$/.test(p.a[0]||'')?p.a[0]:(p.a[0]||'').split(' ').pop();
 const vids=p=>[...((window.VIDEOS||{})[p.id]||[]),...(me(p.id).vid||[]).map(v=>[v,'내가 넣은 영상','','내 영상'])];
 const WT=window.WEIGHTS||{},WK=["","상업적으로도 쓸 수 있음","쓸 수 있는 조건이 따로 있음","상업적으로 쓸 수 없음"];
-const papers=()=>P.filter(p=>!p.news),unit=p=>p?.news?'건':'편';
+const papers=()=>P.filter(p=>!p.news),unit=p=>p?.news&&!p.cu?'건':'편',told=p=>CUR.filter(c=>c.ax==p.id||(c.p||[]).includes(p.id)),news2=()=>P.filter(p=>p.news&&!p.cu).length,intros=()=>P.filter(p=>p.cu).length;
 const parents=p=>[...new Set([...(p.p||[]),...(me(p.id).link||[])])].map(get).filter(Boolean),kids=p=>P.filter(k=>parents(k).includes(p)).sort((a,b)=>a.n-b.n);
 function patch(id,o){my[id]={...me(id),...o};store.set('my',my)}
 const link=p=>/^\d{4}\.\d{4,5}$/.test(p.id)?'https://arxiv.org/abs/'+p.id:/^https:\/\//.test(p.u||'')?p.u:'';
@@ -203,10 +207,10 @@ function render(){
   for(let y=y0;y<=y1;y++)for(let m=0;m<12;m+=step){const x=X(Date.UTC(y,m,1)/864e5);if(x<S-1||x>W)continue;h+=`<div class="tick${m?'':' y'}" style="left:${x}px"></div>`;if(!m){if((yp>=48||y%2==0)&&Math.abs(x-X(T))>42)ax+=`<span class="y" style="left:${x}px">${y}</span>`}else ax+=`<span class="m" style="left:${x}px">${m+1}월</span>`}
   if(X(T)>S){h+=`<div class="now" style="left:${X(T)}px"></div>`;ax+=`<span class="n" style="left:${X(T)}px">오늘</span>`}$('#axis').innerHTML=ax;
   const vis=P.filter(shown),pos=new Map,s=get(sel),rel=s?new Set([...parents(s),...kids(s)]):new Set,L=lanes().filter(l=>!only||l[0]==only),base=Math.max(74,(view.clientHeight-57)/L.length);let top=0;
-  L.forEach(([l,name])=>{const all=vis.filter(p=>p.l==l),slot=[],put=[],R=only?160:12,w8=p=>(p.id==sel?8:0)+(rel.has(p)?4:0)+(p.b?2:0);let o='';
+  L.forEach(([l,name])=>{const all=vis.filter(p=>p.l==l),slot=[],put=[],R=only?160:CL.some(c=>c[0]==l)?6:12,w8=p=>(p.id==sel?8:0)+(rel.has(p)?4:0)+(p.b?2:0);let o='';
     // 고른 논문, 이어진 논문, 핵심 논문 순으로 자리를 잡고 남으면 눈금으로 줄인다
-    all.slice().sort((a,b)=>w8(b)-w8(a)||a.n-b.n).forEach(p=>{const x=X(p.n),big=!!p.b,t=(me(p.id).star?'★ ':'')+label(p),g=(big?`${first(p)} · ${md(p)}`:first(p))+(WT[p.id]?' · 공개':'')+(vids(p).length?' ▶':'')+(me(p.id).s?' · '+ST[me(p.id).s]:'');
-      cv.font=`${big?'700 16px':'600 14px'} ${FT}`;const a=cv.measureText(t).width;cv.font='13px '+FT;const b=cv.measureText(g).width,w=Math.min(300,Math.ceil(big?Math.max(a,b)+34:a+b+30)),k=big?2:1;
+    all.slice().sort((a,b)=>w8(b)-w8(a)||a.n-b.n).forEach(p=>{const x=X(p.n),big=!!p.b,t=(me(p.id).star?'★ ':'')+label(p),g=(p.cu?p.s||'':big?`${first(p)} · ${md(p)}`:first(p))+(WT[p.id]?' · 공개':'')+(vids(p).length?' ▶':'')+(me(p.id).s?' · '+ST[me(p.id).s]:'');
+      cv.font=`${big?'700 16px':'600 14px'} ${FT}`;const a=cv.measureText(t).width;cv.font='13px '+FT;const b=cv.measureText(g).width,w=Math.min(only&&p.cu?430:300,Math.ceil(big?Math.max(a,b)+34:a+b+30)),k=big?2:1;
       let r=0;for(;r+k<=R;r++){let ok=true;for(let j=0;j<k;j++)if(!(slot[r+j]||[]).every(([u,v])=>x+w+6<u||x>v+6))ok=false;if(ok){for(let j=0;j<k;j++)(slot[r+j]=slot[r+j]||[]).push([x,x+w]);break}}put.push({p,x,w,r:r+k<=R?r:-1,t,g,big})});
     const H=Math.max(base,slot.length*24+18+(put.some(v=>v.r<0)?14:0));
     put.forEach(({p,x,w,r,t,g,big})=>{pos.set(p,{x,y:r<0?top+H-9:top+8+r*24+(big?22:10)});if(x>W||x+w<S)return;const at=`data-id="${esc(p.id)}" title="${esc(p.t)}"`;
@@ -223,7 +227,7 @@ function go(nx,np=px,ms=650,done){cancelAnimationFrame(fly);if(calm||document.hi
 
 /* 해설 칸 */
 const li=(p,why)=>`<li><button data-id="${esc(p.id)}"><span>${esc(why)}</span><b>${esc(label(p))}</b><em>${p.d.slice(0,4)}</em></button></li>`;
-const order=()=>P.filter(p=>(shown(p)||p.id==sel)&&!p.news==!get(sel)?.news).sort((a,b)=>a.n-b.n);
+const order=()=>P.filter(p=>(shown(p)||p.id==sel)&&!p.news==!get(sel)?.news&&!p.cu==!get(sel)?.cu).sort((a,b)=>a.n-b.n);
 /* 읽는 순서 */
 const ROADS=(window.ROADS||[]).filter(r=>!HIDE.includes(r.l)).map(r=>({...r,c:r.l=='start'?'#f1f3f6':color(r.l)})),roadOf=l=>ROADS.find(r=>r.l==l),read=id=>me(id).s==3;
 function roadHTML(){const r=roadOf(road),L=r.p.filter(s=>get(s[0])),done=L.filter(s=>read(s[0])).length,nx=L.find(s=>!read(s[0]));panelEl.style.setProperty('--c',r.c);
@@ -232,17 +236,44 @@ function roadHTML(){const r=roadOf(road),L=r.p.filter(s=>get(s[0])),done=L.filte
   <ol class="road">${L.map((s,i)=>{const p=get(s[0]),ok=read(p.id);return`<li><button data-id="${esc(p.id)}" class="${ok?'done':s==nx?'next':''}"><span>${ok?'✓':i+1}</span><b>${esc(label(p))}</b><em>${ok?'읽음':s==nx?'다음에 읽기':p.d.slice(0,4)}</em><small>${esc(s[1])}</small></button></li>`}).join('')}</ol>`}
 function stepHTML(p){const has=r=>r&&r.p.some(s=>s[0]==p.id),r=has(roadOf(lastRoad))?roadOf(lastRoad):has(roadOf(p.l))?roadOf(p.l):ROADS.find(has);if(!r)return'';const L=r.p.filter(s=>get(s[0])),i=L.findIndex(s=>s[0]==p.id),n=L[i+1];
   return`<div class="step"><b>${esc(r.name)} 읽는 순서 ${i+1}/${L.length}</b><button data-r="${r.l}">순서 보기</button>${n?`<button data-id="${esc(n[0])}" data-k="${r.l}">다음: ${esc(label(get(n[0])))}</button>`:''}</div>`}
+/* 소개 칸: 상, 인기, 학술지, 염기웅 님 글 */
+const mon=m=>`${m.slice(0,4)}년 ${+m.slice(5)}월`,ext=(u,t,c='')=>`<a ${c?`class="${c}" `:''}href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`,outs=x=>/^\d{4}\.\d{4,5}$/.test(x||'')?`${ext('https://www.alphaxiv.org/abs/'+x,'알파카이브에서 보기')} · ${ext('https://huggingface.co/papers/'+x,'허깅페이스에서 보기')}`:'';
+const SITES=[['https://www.alphaxiv.org/','알파카이브','요즘 많이 보는 논문, 논문에 질문하기'],['https://huggingface.co/papers','허깅페이스 논문','날마다 사람들이 추천한 새 논문'],['https://aibestpape.rs/','AI Best Paper Awards','로봇·AI 학회의 최우수 논문'],['https://www.linkedin.com/in/kiwoong-yeom/','염기웅 님 링크드인','우리말 논문 소개'],['https://github.com/gyunggyung/AGI-Papers','AGI-Papers','염기웅 님이 글을 모아 둔 곳'],['https://discuss.pytorch.kr/','파이토치 한국 사용자 모임','우리말 논문·도구 소식'],['https://papers.cool/','Cool Papers','학회별 채택 논문 목록'],['https://www.paperdigest.org/','Paper Digest','학회 논문마다 한 문장 소개'],['https://www.science.org/journal/scirobotics','Science Robotics','로봇 분야 우수 학술지'],['https://www.nature.com/natmachintell/','Nature Machine Intelligence','AI 분야 우수 학술지']];
+const sites=()=>`<ul class="sites">${SITES.map(s=>`<li>${ext(s[0],s[1])}<span>${esc(s[2])}</span></li>`).join('')}</ul>`;
+function cuPanel(p){const m=me(p.id),O=order(),i=O.indexOf(p),g=p.l=='cg',own=parents(p)[0],day=p.yo?`${p.d.slice(0,4)}년`:`${p.d.slice(0,4)}년 ${md(p)}`,same=CUR.filter(c=>c.id!=p.id&&((p.ax&&c.ax==p.ax)||(own&&(c.p||[]).includes(own.id))));panelEl.style.setProperty('--c',color(p.l));
+  const why={ca:()=>`<b>${esc(p.w)}</b>를 받았습니다. 학회는 ${day}에 시작했습니다.${p.q?' '+ext(p.q,'수상 확인'):' 수상 기록은 '+ext('https://aibestpape.rs/','AI Best Paper Awards')+'에서 가져왔습니다.'}`,ch:()=>`허깅페이스에서 <b>${mon(p.m)}</b>에 추천을 많이 받은 논문입니다. 모은 날 기준 <b>${p.up}명</b>이 추천했습니다.`,cj:()=>`우수 학술지 <b>${esc(p.w)}</b>에 ${day}에 실렸고, 그해 이 학술지에서 인용이 많은 편입니다. 2026년 12월 기준 <b>${(p.c||0).toLocaleString()}회</b> 인용됐습니다.`,cg:()=>`염기웅 님이 <b>${day}</b>에 AGI-Papers 저장소에 올린 글입니다. 링크드인에서 다룬 논문을 주로 모아 둔 곳이라, 링크드인에 올린 날과는 다를 수 있습니다.`}[p.l]();
+  panelEl.innerHTML=`<div class="nav"><button data-id="${esc(O[i-1]?.id||'')}" ${i>0?'':'disabled'}>← 이전</button><button data-id="${esc(O[i+1]?.id||'')}" ${i<O.length-1?'':'disabled'}>다음 →</button><button data-a="shut" aria-label="닫기">×</button></div>
+  <p class="kind" style="margin:0"><b>${esc(lname(p.l))}</b>${p.s?' · '+esc(p.s):''}<br>${g?'글: 염기웅':esc(auth(p,2))}</p><h2>${esc(label(p))}</h2>
+  <div class="src">${g?`<span>${p.pt?'다룬 논문: '+ext('https://arxiv.org/abs/'+p.ax,p.pt):''}</span>${ext(p.u,'글 읽기','pdf')}`:`${ext(p.u,p.t)}${p.ax?ext('https://arxiv.org/pdf/'+p.ax,'PDF','pdf'):''}`}</div>
+  <div class="act">${[1,2,3].map(i=>`<button data-s="${i}" aria-pressed="${m.s==i}">${ST[i]}</button>`).join('')}<button data-a="star" aria-pressed="${!!m.star}">★ 중요</button></div>
+  ${p.x?`<h3>${g?'글 소개':'어떤 논문인가'}</h3><p>${esc(p.x)}</p>`:p.live?'<h3>어떤 논문인가</h3><p class="quiet">새로 올라온 논문이라 우리말 설명이 아직 없습니다.</p>':''}
+  <h3>왜 여기 있나</h3><p>${why}</p>${outs(p.ax)?`<p>${outs(p.ax)}</p>`:''}
+  ${own||same.length?`<h3>이어 보기</h3><ul class="rows">${own?li(own,'해설 있음'):''}${same.map(c=>li(P.find(x=>x.id==c.id)||c,lname(c.l))).join('')}</ul>`:''}
+  ${own||(g&&!p.ax)?'':`<h3>타임라인에 논문으로 넣기</h3><p class="quiet">분야를 고르면 논문 줄에 들어가고, 메모와 비교표를 쓸 수 있습니다.</p><div class="act"><select id="tk" aria-label="분야">${topicsOf().map(l=>`<option value="${l[0]}"${l[0]==guess(p)?' selected':''}>${esc(l[1])}</option>`).join('')}</select><button data-a="take">읽을 것에 추가</button></div>`}
+  <div class="mine"><h3>내 메모</h3><label>메모<textarea data-n="x" rows="2">${esc(m.x||'')}</textarea></label></div><h3>더 둘러보기</h3>${sites()}`}
+const guess=p=>/CoRL|RSS|ICRA|IROS|Science Robotics|IJRR|T-RO/.test(p.w||'')||/robot|humanoid|VLA\b|vision-language-action|locomotion|manipulation/i.test(p.t)?'robot':/CVPR|ICCV|ECCV|TPAMI|IJCV/.test(p.w||'')?'cv':/world model/i.test(p.t)?'wm':/agent/i.test(p.t)?'agent':'lm';
+function take(p,l){const g=p.l=='cg',id=p.ax||'cu:'+p.id;if(!has({id,t:g?p.pt:p.t}))added.push({id,d:p.pd||p.d,t:g?p.pt:p.t,...(g||p.k==p.t?{}:{k:p.k}),a:g?[]:p.a,ac:g?0:p.ac,v:p.w||'',u:g?'':p.u,x:g?'':p.x||'',l,own:1});store.set('added',added);patch(id,{s:me(id).s||1});build();chips();choose(id)}
+/* 모은 뒤에 나온 것을 채운다: 허깅페이스 이달의 인기 논문과 염기웅 님 새 글. 12시간에 한 번, 실패하면 있는 자료만 보인다 */
+let fresh=false;async function refresh(){if(fresh||!cur||!CUR.length)return;fresh=true;let c=store.get('cur12',null);
+  if(!c||Date.now()-c.at>432e5||c.at>Date.now()){const old=c||{hf:[],ik:[]},now=ds(T).slice(0,7),J=async u=>{const r=await fetch(u);if(!r.ok)throw r.status;return r},base=(window.CURATED||[]).filter(x=>x.l=='ch').map(x=>x.m).sort().pop()||now,ms=[];
+    for(let[y,m]=base.split('-').map(Number);ms.length<240;m==12?(y++,m=1):m++){const k=`${y}-${String(m).padStart(2,'0')}`;if(k>now)break;ms.push(k)}
+    const hf=async()=>(await Promise.all(ms.slice(-6).map(async k=>(await(await J(`https://huggingface.co/api/daily_papers?month=${k}&limit=8`)).json()).slice(0,8).map(({paper:q})=>({id:'hf-'+q.id,l:'ch',m:k,ax:q.id,pd:String(q.publishedAt).slice(0,10),d:String(q.submittedOnDailyAt||q.publishedAt).slice(0,10),t:q.title.replace(/\s+/g,' '),k:q.title.replace(/\s+/g,' ').replace(/^(.{3,42}?):\s.*$/,'$1'),a:q.authors.slice(0,3).map(x=>x.name),ac:q.authors.length,s:'추천 '+q.upvotes,up:q.upvotes,u:'https://arxiv.org/abs/'+q.id,live:1}))))).flat();
+    const ik=async()=>{const t=await(await J('https://raw.githubusercontent.com/gyunggyung/AGI-Papers/master/README.md')).text(),known=new Set([...(window.CURATED||[]),...old.ik].map(x=>x.id)),L=[...t.matchAll(/^\*\s+\[\*\*(.+?)\*\*\]\(\.\/([\w%-]+\/[\w%-]+)\.md\)[ \t]*\r?\n[ \t]+\*(.+)\*[ \t]*$/gm)].filter(x=>!/^(Projects|Drafts|PDF)\//.test(x[2])&&!known.has('ik-'+x[2])).slice(0,8);
+      const add=await Promise.all(L.map(async x=>{const f=x[2]+'.md',h=await(await J('https://api.github.com/repos/gyunggyung/AGI-Papers/commits?per_page=100&path='+encodeURIComponent(f))).json(),d=h.at(-1)?.commit?.author?.date?.slice(0,10);return d&&{id:'ik-'+x[2],l:'cg',d,t:x[1],k:x[1],a:['염기웅'],s:'',f,u:'https://github.com/gyunggyung/AGI-Papers/blob/master/'+f,x:x[3],live:1}}));return[...old.ik,...add.filter(Boolean)]};
+    const[a,b]=await Promise.allSettled([hf(),ik()]),ok=x=>/^\d{4}-\d\d-\d\d$/.test(x.d)&&x.t;c={at:a.value||b.value?Date.now():0,hf:(a.value||old.hf).filter(ok),ik:(b.value||old.ik).filter(ok)};try{localStorage.setItem('pt.cur12',JSON.stringify(c))}catch{}}
+  const up=new Map(c.hf.map(x=>[x.id,x])),had=new Set((window.CURATED||[]).map(x=>x.id));CUR=[...(window.CURATED||[]).map(x=>up.has(x.id)?{...x,s:up.get(x.id).s,up:up.get(x.id).up}:x),...[...c.hf,...c.ik].filter(x=>!had.has(x.id))];if(!cur)return;build();draw();if(get(sel)?.cu&&!panelEl.contains(document.activeElement))panel()}
 function openRoad(l){road=lastRoad=l;sel=null;home=false;panel();panelEl.scrollTop=0;draw()}
 function panel(){
-  const p=get(sel);panelEl.hidden=!p&&!home&&!road;if(p){const m=me(p.id),d=(window.DETAILS||{})[p.id],u=link(p),a=parents(p),b=kids(p),O=order(),i=O.indexOf(p);panelEl.style.setProperty('--c',color(p.l));
+  const p=get(sel);panelEl.hidden=!p&&!home&&!road;if(p?.cu)cuPanel(p);else if(p){const m=me(p.id),d=(window.DETAILS||{})[p.id],u=link(p),a=parents(p),b=kids(p),O=order(),i=O.indexOf(p);panelEl.style.setProperty('--c',color(p.l));
     panelEl.innerHTML=`<div class="nav"><button data-id="${esc(O[i-1]?.id||'')}" ${i>0?'':'disabled'}>← 이전</button><button data-id="${esc(O[i+1]?.id||'')}" ${i<O.length-1?'':'disabled'}>다음 →</button><button data-a="shut" aria-label="닫기">×</button></div>
     <p class="kind" style="margin:0"><b>${esc(lname(p.l))}</b> · ${esc(auth(p,2)||p.v||"")}<br>${p.d.slice(0,4)}년 ${md(p)}</p><h2>${esc(label(p))}</h2>${p.news?"":stepHTML(p)}
     <div class="src">${p.news?`<a href="${esc(u)}" target="_blank" rel="noopener">출처 보기 (${esc(new URL(u).hostname.replace(/^www\./,""))})</a>`:u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(p.t)}</a>`:`<span>${esc(p.t)}</span>`}${/^\d{4}\.\d+$/.test(p.id)?`<a class="pdf" href="https://arxiv.org/pdf/${p.id}" target="_blank" rel="noopener">PDF</a>`:''}${p.news||!Bridge.local?"":`<button class="pdf nt" data-a="note">${noteDocs[p.id]?"필기 이어서":"필기하기"}</button>`}</div>
     <div class="act">${[1,2,3].map(i=>`<button data-s="${i}" aria-pressed="${m.s==i}">${ST[i]}</button>`).join('')}<button data-a="star" aria-pressed="${!!m.star}">★ 중요</button></div>
+    ${p.news?'':told(p).filter(c=>c.l!='cg').map(c=>`<p class="quiet won"><b>${esc(c.l=='ca'?c.w+' 수상':c.l=='cj'?c.w+' 게재':'허깅페이스 '+mon(c.m)+' 인기 논문')}</b></p>`).join('')+(outs(p.id)?`<p class="quiet">${outs(p.id)}</p>`:'')}
     ${WT[p.id]?`<div class="wt"><span><b>가중치 공개</b> · ${esc(WT[p.id][2])}<small>${WK[WT[p.id][1]]}${WT[p.id][3]?`. ${esc(WT[p.id][3])}`:""}</small></span><a href="${esc(WT[p.id][0])}" target="_blank" rel="noopener">받는 곳</a></div>`:""}
     ${p.news?`<h3>무슨 일인가</h3><p>${esc(p.x)}</p>${p.w?`<h3>알아 둘 점</h3><p>${esc(p.w)}</p>`:""}`:""}<div id="vbox">${p.news&&!vids(p).length?"":video(p)}</div>
-    ${p.news?"":d?`<h3>연구 배경</h3><p>${esc(d.g)}</p><h3>핵심 원리</h3><p>${esc(d.i)}</p>${d.e?`<div class="eq">${tex(d.e)}</div>`:''}${d.f?flow(d.f):''}<h3>결과와 의미</h3><p>${esc(d.r)}</p>`:`${p.ab?`<h3>초록</h3><p>${esc(p.ab)}</p>`:''}<p class="quiet">직접 추가한 논문이라 해설이 없습니다. 이 논문의 해설을 써 달라고 Claude에게 요청할 수 있습니다.</p>`}
-    ${a.length||b.length?`<h3>이어 보기</h3><ul class="rows">${a.map(x=>li(x,p.news?(x.news?'앞선 소식':'관련 논문'):x.news?'관련 소식':'바탕 연구')).join('')}${b.map(x=>li(x,x.news?(p.news?'이후 소식':'관련 소식'):'이어진 연구')).join('')}</ul>`:''}
+    ${p.news?"":d?`<h3>연구 배경</h3><p>${esc(d.g)}</p><h3>핵심 원리</h3><p>${esc(d.i)}</p>${d.e?`<div class="eq">${tex(d.e)}</div>`:''}${d.f?flow(d.f):''}<h3>결과와 의미</h3><p>${esc(d.r)}</p>`:`${p.ab?`<h3>초록</h3><p>${esc(p.ab)}</p>`:p.x?`<h3>어떤 논문인가</h3><p>${esc(p.x)}</p>`:''}<p class="quiet">직접 추가한 논문이라 해설이 없습니다. 이 논문의 해설을 써 달라고 Claude에게 요청할 수 있습니다.</p>`}
+    ${a.length||b.length?`<h3>이어 보기</h3><ul class="rows">${a.map(x=>li(x,p.news?(x.news?'앞선 소식':'관련 논문'):x.news?'관련 소식':'바탕 연구')).join('')}${b.map(x=>li(x,x.cu?'소개된 곳':x.news?(p.news?'이후 소식':'관련 소식'):'이어진 연구')).join('')}</ul>`:''}
     ${(g=>g.length?`<h3>남은 문제</h3><ul class="rows">${g.map(x=>`<li><button data-g="${x.id}"><b>${esc(x.t)}</b></button></li>`).join('')}</ul>`:'')(GAPS.filter(x=>x.p.includes(p.id)))}
     <div class="mine"><h3>내 메모</h3>${(p.news?[["x","메모"]]:NOTE).map(n=>`<label>${n[1]}<textarea data-n="${n[0]}" rows="2">${esc(m[n[0]]||'')}</textarea></label>`).join('')}
     ${p.news?"</div>":`<label>바탕 연구 직접 잇기<select id="lk"><option value="">논문 고르기</option>${papers().filter(x=>x!=p&&x.n<=p.n&&!a.includes(x)).sort((a,b)=>b.n-a.n).map(x=>`<option value="${esc(x.id)}">${esc(x.d.slice(0,4)+' '+label(x).slice(0,50))}</option>`).join('')}</select></label>
@@ -250,19 +281,20 @@ function panel(){
     <div class="act"><button data-a="find">비슷한 최신 논문 찾기</button>${p.own?'<button data-a="del">목록에서 삭제</button>':''}</div></div>`}`}
   else if(road)panelEl.innerHTML=roadHTML();
   else if(home){const n=i=>P.filter(p=>me(p.id).s==i),g=[...n(2),...n(1)].sort((a,b)=>(me(b.id).star?1:0)-(me(a.id).star?1:0)),un=papers().filter(p=>p.b&&!me(p.id).s&&(!only||p.l==only)).sort((a,b)=>a.n-b.n);panelEl.style.setProperty('--c',COL[0]);
-    panelEl.innerHTML=`<div class="nav"><button data-a="shut" aria-label="닫기">×</button></div><h2>내 조사</h2><p class="quiet">논문 ${papers().length}편${news?`, 소식 ${P.length-papers().length}건`:""}. 읽을 것 ${n(1).length}, 읽는 중 ${n(2).length}, 읽음 ${n(3).length}</p>${g.length?`<h3>이어서 읽기</h3><ul class="rows">${g.slice(0,12).map(p=>li(p,ST[me(p.id).s])).join('')}</ul>`:''}<h3>먼저 읽으면 좋은 논문</h3><ul class="rows">${un.slice(0,8).map(p=>li(p,lname(p.l))).join('')}</ul>
-    <h3>주제 관리</h3><div class="act"><button data-a="topic">주제 추가</button>${topics.length?'<button data-a="untopic">주제 빼기</button>':''}</div><h3>백업</h3><p class="quiet">상태, 메모, 추가한 논문은 이 브라우저에만 저장됩니다.</p><div class="act"><button data-a="save">백업 파일 받기</button><button data-a="load">백업 불러오기</button></div>`}}
-function choose(id,push=true){if(!news&&/^n\d+$/.test(id)){news=true;store.set('news',news);nwb();build();chips()}const p=get(id);if(!p)return;sel=id;home=false;road='';vi=0;if(only&&p.l!=only){only='';chips()}if(!shown(p)){$('#q').value=q='';$('#st').value=''}panel();panelEl.scrollTop=0;if(push)try{history.replaceState(null,'','#'+encodeURIComponent(id))}catch{}
+    panelEl.innerHTML=`<div class="nav"><button data-a="shut" aria-label="닫기">×</button></div><h2>내 조사</h2><p class="quiet">논문 ${papers().length}편${news?`, 소식 ${news2()}건`:""}${cur?`, 소개 ${intros()}건`:""}. 읽을 것 ${n(1).length}, 읽는 중 ${n(2).length}, 읽음 ${n(3).length}</p>${g.length?`<h3>이어서 읽기</h3><ul class="rows">${g.slice(0,12).map(p=>li(p,ST[me(p.id).s])).join('')}</ul>`:''}<h3>먼저 읽으면 좋은 논문</h3><ul class="rows">${un.slice(0,8).map(p=>li(p,lname(p.l))).join('')}</ul>
+    <h3>논문 소개 사이트</h3>${sites()}<h3>주제 관리</h3><div class="act"><button data-a="topic">주제 추가</button>${topics.length?'<button data-a="untopic">주제 빼기</button>':''}</div><h3>백업</h3><p class="quiet">상태, 메모, 추가한 논문은 이 브라우저에만 저장됩니다.</p><div class="act"><button data-a="save">백업 파일 받기</button><button data-a="load">백업 불러오기</button></div>`}}
+function choose(id,push=true){if(!cur&&CUR.some(c=>c.id==id)){cur=true;store.set('cur',cur);cub();build();chips()}if(!news&&/^n\d+$/.test(id)){news=true;store.set('news',news);nwb();build();chips()}const p=get(id);if(!p)return;sel=id;home=false;road='';vi=0;if(only&&p.l!=only){only='';chips()}if(!shown(p)){$('#q').value=q='';$('#st').value=''}panel();panelEl.scrollTop=0;if(push)try{history.replaceState(null,'','#'+encodeURIComponent(id))}catch{}
   if(mode!='t')return;render();const x=X(p.n),w=usable(),near=()=>{const e=$('.ev.on');if(!e)return;const y=e.offsetTop+e.parentElement.offsetTop;if(y<view.scrollTop||y>view.scrollTop+view.clientHeight-120)view.scrollTo({top:Math.max(0,y-view.clientHeight*.35),behavior:calm?'auto':'smooth'})};
   if(x<S+10||x>S+w-190)go(p.n-w*.4/px,px,650,near);else near()}
 function shut(){sel=null;home=false;road='';panel();draw();try{history.replaceState(null,'',location.pathname+location.search)}catch{}}
 function chips(){$('#chips').innerHTML=[['','전체'],...lanes()].map(([l,n])=>`<button data-l="${l}" aria-pressed="${only==l}">${esc(n)}</button>`).join('')}
-$('#chips').onclick=e=>{const l=e.target.dataset.l;if(l==null)return;only=l;if(sel&&only&&get(sel).l!=only){sel=null;panel()}chips();view.scrollTop=0;if(road&&roadOf(only))road=lastRoad=only;if(home||road)panel();if(l&&mode=='t'){const d=P.filter(p=>p.l==l).map(p=>p.n);if(d.length){W=view.clientWidth;const hi=Math.max(...d),a=Math.max(Math.min(...d)-150,hi-2920),b=hi+620;return go(a,Math.min(1.6,usable()/(b-a)))}}draw()};
+$('#chips').onclick=e=>{const l=e.target.dataset.l;if(l==null)return;only=l;if(sel&&only&&get(sel).l!=only){sel=null;panel()}chips();view.scrollTop=0;if(road&&roadOf(only))road=lastRoad=only;if(home||road)panel();if(l&&mode=='t'){const d=P.filter(p=>p.l==l).map(p=>p.n);if(d.length){W=view.clientWidth;const hi=Math.max(...d),z=CL.some(x=>x[0]==l),a=Math.max(Math.min(...d)-(z?25:150),hi-(z?1500:2920)),b=hi+(z?200:620);return go(a,Math.min(z?3:1.6,usable()/(b-a)))}}draw()};
 function zoom(k,at){cancelAnimationFrame(fly);at=at??S+usable()/2;const d=x0+(at-S)/px;px=Math.min(12,Math.max(.1,px*k));x0=d-(at-S)/px;draw()}
 const zb=k=>{const d=x0+usable()/2/px,n=Math.min(12,Math.max(.1,px*k));go(d-usable()/2/n,n,300)};$('#zi').onclick=()=>zb(1.6);$('#zo').onclick=()=>zb(1/1.6);
 function setMode(m){mode=m;$('#vc').setAttribute('aria-pressed',m=='c');$('#gb').setAttribute('aria-pressed',m=='g');$('#tab').hidden=m=='t';$('#tab').scrollTop=0;draw()}
 $('#vc').onclick=()=>setMode(mode=='c'?'t':'c');$('#gb').onclick=()=>setMode(mode=='g'?'t':'g');
 const nwb=()=>$('#nw').setAttribute('aria-pressed',news);nwb();$('#nw').onclick=()=>{news=!news;store.set('news',news);nwb();if(!news){if(NL.some(l=>l[0]==only))only='';if(NL.some(l=>l[0]==get(sel)?.l))sel=null}build();chips();panel();draw()};
+const cub=()=>$('#cu').setAttribute('aria-pressed',cur);cub();$('#cu').onclick=()=>{cur=!cur;store.set('cur',cur);cub();if(!cur){if(CL.some(l=>l[0]==only))only='';if(get(sel)?.cu)sel=null}build();chips();panel();draw();if(cur)refresh()};
 $('#rd').onclick=()=>{if(road)return shut();openRoad(roadOf(only)?only:lastRoad||'start')};
 $('#home').onclick=()=>{if(home)return shut();sel=null;road='';home=true;panel();draw()};
 $('#q').oninput=e=>{q=norm(e.target.value);draw()};$('#st').onchange=draw;
@@ -306,7 +338,7 @@ panelEl.onclick=e=>{const ro=e.target.dataset.r;if(ro)return openRoad(ro);const 
   if(vb){vi=+vb.dataset.v;$('#vbox').innerHTML=video(p);return}
   const s=e.target.dataset.s,a=e.target.dataset.a;if(s||a=='star'){patch(sel,s?{s:me(sel).s==s?0:+s}:{star:!me(sel).star});if(s&&noteDocs[sel])Bridge.setStatus(noteDocs[sel].id,me(sel).s);again()}
   else if(a=='note'){const b=e.target;b.disabled=true;Bridge.openNote({...p,u:p.u||link(p)}).then(ok=>{if(!ok)alert('이 논문은 PDF를 자동으로 받을 수 없습니다. 직접 받은 PDF를 논문필기 창에 끌어다 놓으세요.');setTimeout(syncNotes,8e3)},()=>alert('논문필기가 꺼져 있습니다. 허브를 시작.bat으로 켜 주세요.')).finally(()=>b.disabled=false)}
-  else if(a=='shut')shut();else if(a=='find')openSearch((p.k&&/[a-z]/i.test(p.k)?p.k+' ':'')+p.t.split(':')[0].slice(0,80),'new');
+  else if(a=='shut')shut();else if(a=='take')take(get(sel),$('#tk').value);else if(a=='find')openSearch((p.k&&/[a-z]/i.test(p.k)?p.k+' ':'')+p.t.split(':')[0].slice(0,80),'new');
   else if(a=='vid'){const t=prompt('유튜브 영상 주소를 붙여 넣으세요.');if(!t)return;const v=t.match(/(?:youtu\.be\/|[?&]v=|\/(?:embed|shorts|live)\/)([\w-]{11})(?![\w-])/)?.[1];if(!v)return alert('유튜브 영상 주소가 아닙니다.');if(!vids(p).some(x=>x[0]==v))patch(sel,{vid:[...(me(sel).vid||[]),v]});vi=vids(p).findIndex(x=>x[0]==v);again()}
   else if(a=='topic'){const n=prompt('새 주제 이름을 적으세요. 예: 자율주행');if(!n?.trim())return;topics.push(['t'+Date.now(),n.trim().slice(0,20)]);store.set('topics',topics);chips();draw();panel()}
   else if(a=='untopic'){const n=prompt('뺄 주제 이름을 적으세요: '+topics.map(t=>t[1]).join(', ')),t=topics.find(t=>t[1]==n?.trim());if(!t)return;if(P.some(p=>p.l==t[0]))return alert('이 주제에 논문이 있습니다. 먼저 다른 주제로 옮기세요.');topics=topics.filter(x=>x!=t);store.set('topics',topics);if(only==t[0])only='';chips();draw();panel()}
@@ -324,7 +356,7 @@ const strip=s=>String(s||'').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
 const day1=(id,d)=>{if(!id)return d;const m=`20${id.slice(0,2)}-${id.slice(2,4)}`;return d.startsWith(m)?d:m+'-01'};
 function conv(w){const locs=[w.primary_location,...(w.locations||[])].filter(Boolean),ax=(String(w.doi||'')+' '+locs.map(l=>l.landing_page_url).join(' ')).match(/arxiv(?:\.org\/(?:abs|pdf)\/|\.)(\d{4}\.\d{4,5})/i);let ab='';if(w.abstract_inverted_index){const o=[];Object.entries(w.abstract_inverted_index).forEach(([k,v])=>v.forEach(i=>o[i]=k));ab=strip(o.join(' ')).slice(0,2500)}
   const a=(w.authorships||[]).map(x=>x.author?.display_name).filter(Boolean),u=[w.doi,w.primary_location?.landing_page_url,w.id].find(x=>/^https:\/\//.test(x||''));return{id:ax?ax[1]:'oa:'+String(w.id).split('/').pop(),d:day1(ax?.[1],w.publication_date),t:strip(w.title),a:a.slice(0,12),ac:a.length,v:w.primary_location?.source?.display_name||'',u,c:w.cited_by_count,ab,own:1}}
-const has=p=>P.some(x=>x.id==p.id||norm(x.t)==norm(p.t));
+const has=p=>P.some(x=>!x.news&&(x.id==p.id||norm(x.t)==norm(p.t)));
 async function search(){const t=$('#sq').value.trim(),o=$('#so').value,k=++turn;if(!t)return;$('#res').innerHTML='';$('#msg').textContent='찾는 중입니다.';const F='select=id,doi,title,publication_date,authorships,cited_by_count,primary_location,locations,abstract_inverted_index',id=t.match(/\d{4}\.\d{4,5}/),B='https://api.openalex.org/works';
   try{let r;if(id)r=await fetch(`${B}/doi:10.48550/arxiv.${id[0]}?${F}`);else r=await fetch(`${B}?${o=='cite'?'filter=primary_topic.field.id:17,title_and_abstract.search:':'search='}${encodeURIComponent(t.replace(/[,|!?*:]/g,' '))}&per-page=20&${F}`+(o=='new'?`&filter=from_publication_date:${ds(T-730)},to_publication_date:${ds(T)}`:'')+(o=='cite'?'&sort=cited_by_count:desc':''));
     if(k!=turn)return;if(r.status==404)throw'이 번호의 논문을 찾지 못했습니다. 제목으로 다시 찾아보세요.';if(r.status==429)throw'오늘 무료 검색 한도를 다 썼습니다. 내일 다시 찾아보세요.';if(!r.ok)throw`검색 서버가 오류를 돌려줬습니다(${r.status}). 잠시 뒤 다시 해 보세요.`;
@@ -346,7 +378,7 @@ async function syncNotes(){const L=await Bridge.docs();if(!L)return;const typing
 addEventListener('storage',e=>{if(!/^pt\.(my|added|topics|gap)$/.test(e.key||''))return;my=store.get('my',{});added=store.get('added',[]);topics=store.get('topics',[]);gs=store.get('gap',{});build();chips();draw();if(!panelEl.contains(document.activeElement))panel()});
 addEventListener('focus',syncNotes);
 build();chips();W=view.clientWidth;S=side();bounds();px=(W-S)/((innerWidth>760?3.4:1.6)*365);x0=dn(innerWidth>760?'2023-10-01':'2025-01-01');
-if(!window.PAPERS)document.body.textContent='papers.js를 찾지 못했습니다. index.html과 같은 폴더에 있어야 합니다.';else{render();new ResizeObserver(draw).observe(view);const id=decodeURIComponent(location.hash.slice(1));if(get(id))choose(id,false);else if(!calm&&!document.hidden)intro();syncNotes()}
+if(!window.PAPERS)document.body.textContent='papers.js를 찾지 못했습니다. index.html과 같은 폴더에 있어야 합니다.';else{render();new ResizeObserver(draw).observe(view);const id=decodeURIComponent(location.hash.slice(1));if(get(id))choose(id,false);else if(!calm&&!document.hidden)intro();syncNotes();refresh()}
 </script>
 </body>
 </html>
